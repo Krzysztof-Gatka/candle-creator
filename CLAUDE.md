@@ -51,6 +51,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [ ] Connect repo to Vercel, set env vars in Vercel dashboard
 - [ ] Smoke-test production build
 
+When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
+
+## UI conventions
+
+- **Tailwind CSS only** — no component library (no shadcn, no MUI, no Radix). Build primitives in `components/ui/` as needed.
+- Mobile-first responsive design — the customer configurator must work on phones.
+- No CSS modules, no styled-components.
+
 ## Commands
 
 ```bash
@@ -89,16 +97,18 @@ The core domain logic. `getVisibleOptions(step, selections, allRules)` computes 
 2. A selected option with **no rules** for this step contributes no restriction (allow-all — don't add it to restriction sets).
 3. Intersect all restriction sets. Options absent from any set are hidden.
 
-`resetInvalidSelections(selections, steps, allRules)` must be called after every selection change — it walks subsequent steps and clears any selection no longer in the visible set.
+`resetInvalidSelections(selections, steps, allRules)` must be called after **every** selection change, not just on step navigation — it walks subsequent steps and clears any selection no longer in the visible set. Skipping this causes stale invalid selections to persist silently.
 
 ### Database shape (Supabase)
+
+Full DDL is in `supabase/schema.sql` — run it in the Supabase SQL editor to create all tables.
 
 ```
 steps              (id, name, position)
 options            (id, step_id, name, image_url, available, position)
 compatibility_rules(source_option_id → target_option_id)  -- join table, no extra columns
 submissions        (id, submitted_at, customer_name, email, phone, quantity, notes)
-submission_selections(submission_id, step_id, option_id)
+submission_selections(submission_id, step_id, option_id)  -- PK is (submission_id, step_id)
 ```
 
 Row Level Security is **disabled** — single admin, no customer accounts.
