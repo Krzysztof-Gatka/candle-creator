@@ -51,6 +51,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [ ] Connect repo to Vercel, set env vars in Vercel dashboard
 - [ ] Smoke-test production build
 
+**Last session ended:** Phase 2 in progress — `GET /api/steps` done and verified working. Next endpoint to build: `POST /api/submissions`.
+
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
 ## Gotchas
