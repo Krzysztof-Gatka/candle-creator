@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] Create Supabase project, run schema SQL, fill env vars
 
 ### Phase 2 — API routes
-- [ ] `GET /api/steps` — public steps + options for configurator
+- [x] `GET /api/steps` — public steps + options for configurator
 - [ ] `POST /api/submissions` — save quote, trigger emails
 - [ ] `POST /api/cloudinary/sign` — signed upload URL
 - [ ] `GET|POST /api/admin/steps` — list / create steps
