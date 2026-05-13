@@ -53,6 +53,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
+## Gotchas
+
+Surprising issues and their fixes are documented in `GOTCHAS.md`. Check it first when something behaves unexpectedly.
+
 ## UI conventions
 
 - **Tailwind CSS only** — no component library (no shadcn, no MUI, no Radix). Build primitives in `components/ui/` as needed.

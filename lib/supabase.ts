@@ -5,4 +5,8 @@ const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 export const supabase = createClient(url, anonKey);
-export const supabaseAdmin = createClient(url, serviceKey);
+export const supabaseAdmin = createClient(url, serviceKey, {
+  global: {
+    fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+  },
+});
