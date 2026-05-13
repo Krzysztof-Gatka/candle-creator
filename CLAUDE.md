@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] `.env.local` template with all variable slots
 
 ### Phase 1 — Supabase setup
-- [ ] Create Supabase project, run schema SQL, fill env vars
+- [x] Create Supabase project, run schema SQL, fill env vars
 
 ### Phase 2 — API routes
 - [ ] `GET /api/steps` — public steps + options for configurator
