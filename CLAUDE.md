@@ -2,6 +2,55 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Project Status
+
+### Done
+- [x] Project docs (`requirements.md`, `architecture.md`, `stack.md`)
+- [x] GitHub repo — `Krzysztof-Gatka/candle-creator` (private)
+- [x] Next.js 14 scaffold — TypeScript, Tailwind, App Router
+- [x] All packages installed (`@supabase/supabase-js`, `next-auth`, `resend`, `cloudinary`, `bcryptjs`)
+- [x] `lib/` utilities — `supabase.ts`, `auth.ts`, `cloudinary.ts`, `resend.ts`, `compatibility.ts`
+- [x] `types.ts` — shared TypeScript types
+- [x] `middleware.ts` — NextAuth guard on `/admin/*`
+- [x] `.env.local` template with all variable slots
+
+### Phase 1 — Supabase setup
+- [ ] Create Supabase project, run schema SQL, fill env vars
+
+### Phase 2 — API routes
+- [ ] `GET /api/steps` — public steps + options for configurator
+- [ ] `POST /api/submissions` — save quote, trigger emails
+- [ ] `POST /api/cloudinary/sign` — signed upload URL
+- [ ] `GET|POST /api/admin/steps` — list / create steps
+- [ ] `PUT|DELETE /api/admin/steps/[id]` — rename / delete step
+- [ ] `PATCH /api/admin/steps/reorder` — persist new step order
+- [ ] `GET|POST /api/admin/steps/[id]/options` — list / add options
+- [ ] `PUT|DELETE /api/admin/options/[id]` — edit / delete option
+- [ ] `PUT /api/admin/options/[id]/compatibility` — replace compatibility rules
+- [ ] `GET /api/admin/submissions` — submission history
+
+### Phase 3 — Customer configurator UI
+- [ ] `Configurator.tsx` — top-level stateful orchestrator
+- [ ] `StepNav.tsx` — step indicator bar
+- [ ] `OptionGrid.tsx` + `OptionCard.tsx` — option display
+- [ ] `SelectionSummary.tsx` — persistent selection sidebar/bar
+- [ ] `QuoteForm.tsx` — contact + quantity form
+- [ ] `app/page.tsx` — wire up configurator
+- [ ] `app/success/page.tsx` — post-submission confirmation
+
+### Phase 4 — Admin panel UI
+- [ ] `app/admin/login/page.tsx` — login form
+- [ ] `app/admin/page.tsx` — dashboard / redirect
+- [ ] `app/admin/steps/page.tsx` + `StepList.tsx` — reorderable steps
+- [ ] `app/admin/steps/[id]/page.tsx` — step detail with options
+- [ ] `OptionList.tsx`, `OptionEditor.tsx`, `ImageUploader.tsx`
+- [ ] `CompatibilityEditor.tsx` — checkbox panel for compatibility rules
+- [ ] `app/admin/submissions/page.tsx` + `SubmissionList.tsx`
+
+### Phase 5 — Deploy
+- [ ] Connect repo to Vercel, set env vars in Vercel dashboard
+- [ ] Smoke-test production build
+
 ## Commands
 
 ```bash
