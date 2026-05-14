@@ -28,7 +28,7 @@ export function getVisibleOptions(
 
   // Intersect all restriction sets
   const allowed = restrictionSets.reduce((acc, set) => {
-    return new Set([...acc].filter((id) => set.has(id)));
+    return new Set(Array.from(acc).filter((id) => set.has(id)));
   });
 
   return available.filter((o) => allowed.has(o.id));

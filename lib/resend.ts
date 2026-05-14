@@ -1,7 +1,9 @@
 import { Resend } from 'resend';
 import type { Submission, Step, Option } from '@/types';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+function getResend() {
+  return new Resend(process.env.RESEND_API_KEY);
+}
 
 interface EmailData {
   submission: Submission;
@@ -18,7 +20,7 @@ export async function sendOwnerEmail({ submission, steps, options }: EmailData) 
     })
     .join('') ?? '';
 
-  await resend.emails.send({
+  await getResend().emails.send({
     from: process.env.RESEND_FROM_EMAIL!,
     to: process.env.OWNER_EMAIL!,
     subject: `New candle quote request from ${submission.customer_name}`,
@@ -36,7 +38,7 @@ export async function sendOwnerEmail({ submission, steps, options }: EmailData) 
 }
 
 export async function sendCustomerEmail(submission: Submission) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: process.env.RESEND_FROM_EMAIL!,
     to: submission.email,
     subject: 'We received your candle request',
