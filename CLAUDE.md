@@ -4,57 +4,49 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Status
 
-### Done
-- [x] Project docs (`requirements.md`, `architecture.md`, `stack.md`)
-- [x] GitHub repo — `Krzysztof-Gatka/candle-creator` (private)
-- [x] Next.js 14 scaffold — TypeScript, Tailwind, App Router
-- [x] All packages installed (`@supabase/supabase-js`, `next-auth`, `resend`, `cloudinary`, `bcryptjs`)
+### Phase 1 — Development (Done)
+- [x] Project scaffold — Next.js 14, TypeScript, Tailwind, App Router
+- [x] Supabase schema — `steps`, `options`, `compatibility_rules`, `submissions`, `submission_selections`
+- [x] All API routes — public (`/api/steps`, `/api/submissions`, `/api/cloudinary/sign`) and admin CRUD
 - [x] `lib/` utilities — `supabase.ts`, `auth.ts`, `cloudinary.ts`, `resend.ts`, `compatibility.ts`
-- [x] `types.ts` — shared TypeScript types
-- [x] `middleware.ts` — NextAuth guard on `/admin/*`
-- [x] `.env.local` template with all variable slots
+- [x] Customer configurator UI — `Configurator.tsx`, `StepNav.tsx`, `OptionGrid.tsx`, `OptionCard.tsx`, `SelectionSummary.tsx`, `QuoteForm.tsx`
+- [x] Admin panel UI — steps/options CRUD, image uploader, compatibility editor, submission history, login
 
-### Phase 1 — Supabase setup
-- [x] Create Supabase project, run schema SQL, fill env vars
+### Phase 2 — Services Setup
+- [ ] Create Cloudinary account → fill `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` in `.env.local`
+- [ ] Create Resend account → verify sender domain/email → fill `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `OWNER_EMAIL` in `.env.local`
+- [ ] Smoke-test image upload via admin panel (option image)
+- [ ] Smoke-test quote submission — confirm both owner and customer emails arrive
 
-### Phase 2 — API routes
-- [x] `GET /api/steps` — public steps + options for configurator
-- [x] `POST /api/submissions` — save quote, trigger emails
-- [x] `POST /api/cloudinary/sign` — signed upload URL
-- [x] `GET|POST /api/admin/steps` — list / create steps
-- [x] `PUT|DELETE /api/admin/steps/[id]` — rename / delete step
-- [x] `PATCH /api/admin/steps/reorder` — persist new step order
-- [x] `GET|POST /api/admin/steps/[id]/options` — list / add options
-- [x] `PUT|DELETE /api/admin/options/[id]` — edit / delete option
-- [x] `PUT /api/admin/options/[id]/compatibility` — replace compatibility rules
-- [x] `GET /api/admin/submissions` — submission history
+### Phase 3 — Styling & Polish
+- [ ] Walk full customer configurator on mobile (375px) and desktop (1280px) — note rough edges
+- [ ] Walk full admin panel — note rough edges
+- [ ] Implement styling changes (Tailwind only, mobile-first)
 
-### Phase 3 — Customer configurator UI
-- [x] `Configurator.tsx` — top-level stateful orchestrator
-- [x] `StepNav.tsx` — step indicator bar
-- [x] `OptionGrid.tsx` + `OptionCard.tsx` — option display
-- [x] `SelectionSummary.tsx` — persistent selection sidebar/bar
-- [x] `QuoteForm.tsx` — contact + quantity form
-- [x] `app/page.tsx` — wire up configurator
-- [x] `app/success/page.tsx` — post-submission confirmation
+### Phase 4 — Testing
+**Backend:**
+- [ ] `GET /api/steps` — returns steps + options
+- [ ] `POST /api/submissions` — saves to DB, triggers both emails
+- [ ] `POST /api/cloudinary/sign` — returns valid signed params
+- [ ] All `/api/admin/*` CRUD routes (steps, options, reorder, compatibility, submissions)
 
-### Phase 4 — Admin panel UI
-- [x] `app/admin/login/page.tsx` — login form
-- [x] `app/admin/page.tsx` — dashboard / redirect
-- [x] `app/admin/steps/page.tsx` + `StepList.tsx` — reorderable steps
-- [x] `app/admin/steps/[id]/page.tsx` — step detail with options
-- [x] `OptionList.tsx`, `OptionEditor.tsx`, `ImageUploader.tsx`
-- [x] `CompatibilityEditor.tsx` — checkbox panel for compatibility rules
-- [x] `app/admin/submissions/page.tsx` + `SubmissionList.tsx`
+**Frontend:**
+- [ ] Full customer journey: pick options → submit quote → see success page
+- [ ] Compatibility filtering hides incompatible options on subsequent steps
+- [ ] Admin: step and option CRUD, drag-to-reorder, image upload
+- [ ] Admin: compatibility rules via checkbox panel
+- [ ] Admin: submission history
+- [ ] Login / logout flow
 
 ### Phase 5 — Deploy
-- [ ] Connect repo to Vercel, set env vars in Vercel dashboard
+- [ ] Connect repo to Vercel, set all env vars in Vercel dashboard
+- [ ] Update `NEXTAUTH_URL` to production URL
 - [ ] Smoke-test production build
 
 **Starting prompt for any new session:**
 > We're building a custom candle configurator MVP. Read `CLAUDE.md` for full context and current status, then continue from where we left off.
 
-**Last session ended:** Phases 3 & 4 complete. Next: Phase 5 — deploy to Vercel.
+**Last session ended:** Phase 1 complete. Next: Phase 2 — services setup (Cloudinary + Resend credentials).
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
