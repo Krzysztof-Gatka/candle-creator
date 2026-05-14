@@ -11,7 +11,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 
   const { data: option, error } = await supabaseAdmin
     .from('options')
-    .update({ name, image_url: image_url ?? null, available: available ?? true })
+    .update({ name, image_url: image_url ?? '', available: available ?? true })
     .eq('id', params.id)
     .select()
     .single();

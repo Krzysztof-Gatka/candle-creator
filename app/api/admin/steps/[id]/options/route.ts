@@ -41,7 +41,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
   const { data: option, error } = await supabaseAdmin
     .from('options')
-    .insert({ step_id: params.id, name, image_url: image_url ?? null, available: true, position })
+    .insert({ step_id: params.id, name, image_url: image_url ?? '', available: true, position })
     .select()
     .single();
 
