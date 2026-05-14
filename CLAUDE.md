@@ -30,22 +30,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] `GET /api/admin/submissions` — submission history
 
 ### Phase 3 — Customer configurator UI
-- [ ] `Configurator.tsx` — top-level stateful orchestrator
-- [ ] `StepNav.tsx` — step indicator bar
-- [ ] `OptionGrid.tsx` + `OptionCard.tsx` — option display
-- [ ] `SelectionSummary.tsx` — persistent selection sidebar/bar
-- [ ] `QuoteForm.tsx` — contact + quantity form
-- [ ] `app/page.tsx` — wire up configurator
-- [ ] `app/success/page.tsx` — post-submission confirmation
+- [x] `Configurator.tsx` — top-level stateful orchestrator
+- [x] `StepNav.tsx` — step indicator bar
+- [x] `OptionGrid.tsx` + `OptionCard.tsx` — option display
+- [x] `SelectionSummary.tsx` — persistent selection sidebar/bar
+- [x] `QuoteForm.tsx` — contact + quantity form
+- [x] `app/page.tsx` — wire up configurator
+- [x] `app/success/page.tsx` — post-submission confirmation
 
 ### Phase 4 — Admin panel UI
-- [ ] `app/admin/login/page.tsx` — login form
-- [ ] `app/admin/page.tsx` — dashboard / redirect
-- [ ] `app/admin/steps/page.tsx` + `StepList.tsx` — reorderable steps
-- [ ] `app/admin/steps/[id]/page.tsx` — step detail with options
-- [ ] `OptionList.tsx`, `OptionEditor.tsx`, `ImageUploader.tsx`
-- [ ] `CompatibilityEditor.tsx` — checkbox panel for compatibility rules
-- [ ] `app/admin/submissions/page.tsx` + `SubmissionList.tsx`
+- [x] `app/admin/login/page.tsx` — login form
+- [x] `app/admin/page.tsx` — dashboard / redirect
+- [x] `app/admin/steps/page.tsx` + `StepList.tsx` — reorderable steps
+- [x] `app/admin/steps/[id]/page.tsx` — step detail with options
+- [x] `OptionList.tsx`, `OptionEditor.tsx`, `ImageUploader.tsx`
+- [x] `CompatibilityEditor.tsx` — checkbox panel for compatibility rules
+- [x] `app/admin/submissions/page.tsx` + `SubmissionList.tsx`
 
 ### Phase 5 — Deploy
 - [ ] Connect repo to Vercel, set env vars in Vercel dashboard
@@ -54,7 +54,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Starting prompt for any new session:**
 > We're building a custom candle configurator MVP. Read `CLAUDE.md` for full context and current status, then continue from where we left off.
 
-**Last session ended:** Phase 2 complete. Next: start Phase 3 — Customer configurator UI (`Configurator.tsx`).
+**Last session ended:** Phases 3 & 4 complete. Next: Phase 5 — deploy to Vercel.
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 

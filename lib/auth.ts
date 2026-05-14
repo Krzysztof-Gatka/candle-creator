@@ -12,7 +12,6 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.username || !credentials?.password) return null;
-
         const validUsername = credentials.username === process.env.ADMIN_USERNAME;
         const validPassword = await bcrypt.compare(
           credentials.password,
@@ -30,3 +29,4 @@ export const authOptions: NextAuthOptions = {
   session: { strategy: 'jwt' },
   secret: process.env.NEXTAUTH_SECRET,
 };
+

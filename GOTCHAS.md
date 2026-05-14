@@ -33,3 +33,17 @@ This bypasses Next.js's data cache for all Supabase requests. The fix is in one 
 **Why:** Separate from the fetch-level cache above, Next.js also caches the route's HTTP response. The `cache: 'no-store'` fix on `supabaseAdmin` handles the fetch cache but not the response cache.
 
 **Fix:** Add `export const dynamic = 'force-dynamic'` to every route file that exports a GET handler. This is required on all GET routes, including admin ones.
+
+---
+
+## 3. bcrypt hash in `.env.local` is silently truncated
+
+**Symptom:** `bcrypt.compare()` always returns `false` even though the password is correct. Logging `process.env.ADMIN_PASSWORD_HASH` shows only the tail of the hash — the `$2b$10$...` prefix is missing.
+
+**Why:** Next.js expands `$VAR` references inside `.env.local` values — in both double-quoted and single-quoted strings. A bcrypt hash like `$2b$10$abc...` contains multiple `$` signs, which get interpreted as variable expansions. Since those variables are undefined, they expand to an empty string, silently corrupting the hash.
+
+**Fix:** Escape every `$` in the hash with a backslash — no quotes:
+
+```
+ADMIN_PASSWORD_HASH=\$2b\$10\$vBrBygrjrPknIN1MYPpr7e/SMl8Ti7DnBwzcJq4gjcsghNxl1a4Je
+```
