@@ -26,7 +26,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] `PATCH /api/admin/steps/reorder` — persist new step order
 - [x] `GET|POST /api/admin/steps/[id]/options` — list / add options
 - [x] `PUT|DELETE /api/admin/options/[id]` — edit / delete option
-- [ ] `PUT /api/admin/options/[id]/compatibility` — replace compatibility rules
+- [x] `PUT /api/admin/options/[id]/compatibility` — replace compatibility rules
 - [ ] `GET /api/admin/submissions` — submission history
 
 ### Phase 3 — Customer configurator UI
