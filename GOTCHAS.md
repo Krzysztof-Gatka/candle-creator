@@ -23,3 +23,13 @@ export const supabaseAdmin = createClient(url, serviceKey, {
 ```
 
 This bypasses Next.js's data cache for all Supabase requests. The fix is in one place and applies to every route that imports `supabaseAdmin`.
+
+---
+
+## 2. GET route returns stale data after a write (route response cache)
+
+**Symptom:** After a PUT/POST/DELETE, a subsequent GET still returns the old value in Postman — but Supabase shows the updated data.
+
+**Why:** Separate from the fetch-level cache above, Next.js also caches the route's HTTP response. The `cache: 'no-store'` fix on `supabaseAdmin` handles the fetch cache but not the response cache.
+
+**Fix:** Add `export const dynamic = 'force-dynamic'` to every route file that exports a GET handler. This is required on all GET routes, including admin ones.
