@@ -25,7 +25,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] `PUT|DELETE /api/admin/steps/[id]` — rename / delete step
 - [x] `PATCH /api/admin/steps/reorder` — persist new step order
 - [x] `GET|POST /api/admin/steps/[id]/options` — list / add options
-- [ ] `PUT|DELETE /api/admin/options/[id]` — edit / delete option
+- [x] `PUT|DELETE /api/admin/options/[id]` — edit / delete option
 - [ ] `PUT /api/admin/options/[id]/compatibility` — replace compatibility rules
 - [ ] `GET /api/admin/submissions` — submission history
 
