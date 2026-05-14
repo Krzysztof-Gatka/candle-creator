@@ -20,8 +20,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Phase 2 — API routes
 - [x] `GET /api/steps` — public steps + options for configurator
 - [x] `POST /api/submissions` — save quote, trigger emails
-- [ ] `POST /api/cloudinary/sign` — signed upload URL
-- [ ] `GET|POST /api/admin/steps` — list / create steps
+- [x] `POST /api/cloudinary/sign` — signed upload URL
+- [x] `GET|POST /api/admin/steps` — list / create steps
 - [ ] `PUT|DELETE /api/admin/steps/[id]` — rename / delete step
 - [ ] `PATCH /api/admin/steps/reorder` — persist new step order
 - [ ] `GET|POST /api/admin/steps/[id]/options` — list / add options
@@ -54,7 +54,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Starting prompt for any new session:**
 > We're building a custom candle configurator MVP. Read `CLAUDE.md` for full context and current status, then continue from where we left off.
 
-**Last session ended:** Phase 2 in progress — `POST /api/submissions` done. Next endpoint to build: `POST /api/cloudinary/sign`.
+**Last session ended:** Phase 2 in progress — `GET|POST /api/admin/steps` done. Next endpoint to build: `PUT|DELETE /api/admin/steps/[id]`.
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
