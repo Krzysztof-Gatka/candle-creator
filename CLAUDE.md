@@ -27,7 +27,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] `GET|POST /api/admin/steps/[id]/options` — list / add options
 - [x] `PUT|DELETE /api/admin/options/[id]` — edit / delete option
 - [x] `PUT /api/admin/options/[id]/compatibility` — replace compatibility rules
-- [ ] `GET /api/admin/submissions` — submission history
+- [x] `GET /api/admin/submissions` — submission history
 
 ### Phase 3 — Customer configurator UI
 - [ ] `Configurator.tsx` — top-level stateful orchestrator
@@ -54,7 +54,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Starting prompt for any new session:**
 > We're building a custom candle configurator MVP. Read `CLAUDE.md` for full context and current status, then continue from where we left off.
 
-**Last session ended:** Phase 2 in progress — `PATCH /api/admin/steps/reorder` done. Next endpoint to build: `GET|POST /api/admin/steps/[id]/options`.
+**Last session ended:** Phase 2 complete. Next: start Phase 3 — Customer configurator UI (`Configurator.tsx`).
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
