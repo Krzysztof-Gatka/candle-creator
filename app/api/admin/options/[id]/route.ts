@@ -17,6 +17,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
     .single();
 
   if (error) {
+    console.log(error)
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
