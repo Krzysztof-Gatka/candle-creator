@@ -154,7 +154,7 @@ export default function StepList({ initialSteps }: Props) {
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="New step name..."
-          className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent"
+          className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent"
         />
         <button
           type="submit"

@@ -61,7 +61,7 @@ export default function QuoteForm({ selections, onSuccess }: Props) {
   }
 
   const inputClass =
-    'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent';
+    'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent';
   const labelClass = 'block text-sm font-medium text-gray-700 mb-1';
 
   return (
