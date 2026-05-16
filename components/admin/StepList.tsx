@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import type { Step } from '@/types';
 
 interface Props {
@@ -9,13 +8,15 @@ interface Props {
 }
 
 export default function StepList({ initialSteps }: Props) {
-  const router = useRouter();
   const [steps, setSteps] = useState(initialSteps);
   const [newName, setNewName] = useState('');
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -39,32 +40,33 @@ export default function StepList({ initialSteps }: Props) {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this step and all its options?')) return;
-    setError(null);
-    try {
-      const res = await fetch(`/api/admin/steps/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Failed to delete step');
-      setSteps((prev) => prev.filter((s) => s.id !== id));
-    } catch {
-      setError('Failed to delete step');
-    }
-  }
-
-  async function handleRename(id: string, currentName: string) {
-    const name = prompt('New step name:', currentName);
-    if (!name || name.trim() === currentName) return;
+  async function handleRenameSubmit(id: string) {
+    if (!renameValue.trim()) return;
     setError(null);
     try {
       const res = await fetch(`/api/admin/steps/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim() }),
+        body: JSON.stringify({ name: renameValue.trim() }),
       });
       if (!res.ok) throw new Error('Failed to rename step');
-      setSteps((prev) => prev.map((s) => (s.id === id ? { ...s, name: name.trim() } : s)));
+      setSteps((prev) => prev.map((s) => (s.id === id ? { ...s, name: renameValue.trim() } : s)));
+      setRenamingId(null);
     } catch {
       setError('Failed to rename step');
+    }
+  }
+
+  async function handleDeleteConfirm(id: string) {
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/steps/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete step');
+      setSteps((prev) => prev.filter((s) => s.id !== id));
+      setConfirmDeleteId(null);
+    } catch {
+      setError('Failed to delete step');
+      setConfirmDeleteId(null);
     }
   }
 
@@ -91,7 +93,7 @@ export default function StepList({ initialSteps }: Props) {
       const res = await fetch('/api/admin/steps/reorder', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: steps.map((s) => s.id) }),
+        body: JSON.stringify({ order: steps.map((s) => s.id) }),
       });
       if (!res.ok) throw new Error('Failed to save order');
     } catch {
@@ -122,24 +124,72 @@ export default function StepList({ initialSteps }: Props) {
             `}
           >
             <span className="text-gray-300 select-none">⠿</span>
-            <a
-              href={`/admin/steps/${step.id}`}
-              className="flex-1 font-medium text-gray-800 hover:text-amber-700 transition-colors"
-            >
-              {step.name}
-            </a>
-            <button
-              onClick={() => handleRename(step.id, step.name)}
-              className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 transition-colors"
-            >
-              Rename
-            </button>
-            <button
-              onClick={() => handleDelete(step.id)}
-              className="text-xs text-red-400 hover:text-red-600 px-2 py-1 transition-colors"
-            >
-              Delete
-            </button>
+
+            {renamingId === step.id ? (
+              <>
+                <input
+                  autoFocus
+                  value={renameValue}
+                  onChange={(e) => setRenameValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleRenameSubmit(step.id);
+                    if (e.key === 'Escape') setRenamingId(null);
+                  }}
+                  className="flex-1 rounded-lg border border-amber-300 px-2 py-1 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+                <button
+                  onClick={() => handleRenameSubmit(step.id)}
+                  className="text-xs text-amber-700 hover:text-amber-900 font-medium px-2 py-1 transition-colors"
+                >
+                  Save
+                </button>
+                <button
+                  onClick={() => setRenamingId(null)}
+                  className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 transition-colors"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : confirmDeleteId === step.id ? (
+              <>
+                <span className="flex-1 text-sm text-gray-600">
+                  Delete <strong>{step.name}</strong>?
+                </span>
+                <button
+                  onClick={() => setConfirmDeleteId(null)}
+                  className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => handleDeleteConfirm(step.id)}
+                  className="text-xs text-white bg-red-500 hover:bg-red-600 rounded px-2 py-1 transition-colors"
+                >
+                  Delete
+                </button>
+              </>
+            ) : (
+              <>
+                <a
+                  href={`/admin/steps/${step.id}`}
+                  className="flex-1 font-medium text-gray-800 hover:text-amber-700 transition-colors"
+                >
+                  {step.name}
+                </a>
+                <button
+                  onClick={() => { setRenamingId(step.id); setRenameValue(step.name); }}
+                  className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 transition-colors"
+                >
+                  Rename
+                </button>
+                <button
+                  onClick={() => setConfirmDeleteId(step.id)}
+                  className="text-xs text-red-400 hover:text-red-600 px-2 py-1 transition-colors"
+                >
+                  Delete
+                </button>
+              </>
+            )}
           </li>
         ))}
         {steps.length === 0 && (

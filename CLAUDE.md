@@ -18,20 +18,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] Smoke-test image upload via admin panel (option image)
 - [x] Smoke-test quote submission — confirm both owner and customer emails arrive
 
-### Phase 3 — Testing
+### Phase 3 — Testing (Done)
 **Backend:**
-- [ ] `GET /api/steps` — returns steps + options
-- [ ] `POST /api/submissions` — saves to DB, triggers both emails
-- [ ] `POST /api/cloudinary/sign` — returns valid signed params
-- [ ] All `/api/admin/*` CRUD routes (steps, options, reorder, compatibility, submissions)
+- [x] `GET /api/steps` — returns steps + options
+- [x] `POST /api/submissions` — saves to DB, triggers both emails
+- [x] `POST /api/cloudinary/sign` — returns valid signed params
+- [x] All `/api/admin/*` CRUD routes (steps, options, reorder, compatibility, submissions)
 
 **Frontend:**
-- [ ] Full customer journey: pick options → submit quote → see success page
-- [ ] Compatibility filtering hides incompatible options on subsequent steps
-- [ ] Admin: step and option CRUD, drag-to-reorder, image upload
-- [ ] Admin: compatibility rules via checkbox panel
-- [ ] Admin: submission history
-- [ ] Login / logout flow
+- [x] Full customer journey: pick options → submit quote → see success page
+- [x] Compatibility filtering hides incompatible options on subsequent steps
+- [x] Admin: step and option CRUD, drag-to-reorder, image upload
+- [x] Admin: compatibility rules via checkbox panel
+- [x] Admin: submission history
+- [x] Login / logout flow
 
 ### Phase 4 — Styling & Polish
 - [ ] Walk full customer configurator on mobile (375px) and desktop (1280px) — note rough edges
@@ -46,7 +46,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Starting prompt for any new session:**
 > We're building a custom candle configurator MVP. Read `CLAUDE.md` for full context and current status, then continue from where we left off.
 
-**Last session ended:** Phase 2 complete + brand colors applied. Next: Phase 3 — testing (Postman backend routes, then full frontend journey).
+**Last session ended:** Phase 3 complete — all frontend tests passed, 4 bugs found and fixed. Next: Phase 4 — styling & polish.
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
@@ -63,6 +63,7 @@ Surprising issues and their fixes are documented in `GOTCHAS.md`. Check it first
 - **Tailwind CSS only** — no component library (no shadcn, no MUI, no Radix). Build primitives in `components/ui/` as needed.
 - Mobile-first responsive design — the customer configurator must work on phones.
 - No CSS modules, no styled-components.
+- **Never use `prompt()` or `confirm()`** — replace with inline UI: editable inputs for rename actions, styled inline confirmation for destructive actions.
 
 ## Commands
 

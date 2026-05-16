@@ -19,17 +19,19 @@ export default function OptionList({ stepId, initialOptions, allSteps, allRules 
   const [addingNew, setAddingNew] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [expandedCompatId, setExpandedCompatId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleDelete(id: string, name: string) {
-    if (!confirm(`Delete option "${name}"?`)) return;
+  async function handleDelete(id: string) {
     setError(null);
     try {
       const res = await fetch(`/api/admin/options/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete');
+      setConfirmDeleteId(null);
       router.refresh();
     } catch {
       setError('Failed to delete option');
+      setConfirmDeleteId(null);
     }
   }
 
@@ -82,30 +84,49 @@ export default function OptionList({ stepId, initialOptions, allSteps, allRules 
                   </p>
                 </div>
                 <div className="flex gap-1 flex-shrink-0">
-                  <button
-                    onClick={() =>
-                      setExpandedCompatId(expandedCompatId === option.id ? null : option.id)
-                    }
-                    className={`text-xs px-2 py-1 rounded transition-colors
-                      ${expandedCompatId === option.id
-                        ? 'bg-amber-100 text-amber-700'
-                        : 'text-gray-400 hover:text-gray-700'
-                      }`}
-                  >
-                    Compatibility {rulesForOption(option.id).length > 0 ? `(${rulesForOption(option.id).length})` : ''}
-                  </button>
-                  <button
-                    onClick={() => setEditingId(option.id)}
-                    className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 transition-colors"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(option.id, option.name)}
-                    className="text-xs text-red-400 hover:text-red-600 px-2 py-1 transition-colors"
-                  >
-                    Delete
-                  </button>
+                  {confirmDeleteId === option.id ? (
+                    <>
+                      <button
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 transition-colors"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={() => handleDelete(option.id)}
+                        className="text-xs text-white bg-red-500 hover:bg-red-600 rounded px-2 py-1 transition-colors"
+                      >
+                        Delete
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() =>
+                          setExpandedCompatId(expandedCompatId === option.id ? null : option.id)
+                        }
+                        className={`text-xs px-2 py-1 rounded transition-colors
+                          ${expandedCompatId === option.id
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'text-gray-400 hover:text-gray-700'
+                          }`}
+                      >
+                        Compatibility {rulesForOption(option.id).length > 0 ? `(${rulesForOption(option.id).length})` : ''}
+                      </button>
+                      <button
+                        onClick={() => setEditingId(option.id)}
+                        className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 transition-colors"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteId(option.id)}
+                        className="text-xs text-red-400 hover:text-red-600 px-2 py-1 transition-colors"
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
 

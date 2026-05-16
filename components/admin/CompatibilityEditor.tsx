@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { Option, Step, CompatibilityRule } from '@/types';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function CompatibilityEditor({ sourceOption, allSteps, initialRules }: Props) {
+  const router = useRouter();
   const [rules, setRules] = useState<Set<string>>(
     new Set(initialRules.map((r) => r.target_option_id))
   );
@@ -44,6 +46,7 @@ export default function CompatibilityEditor({ sourceOption, allSteps, initialRul
       });
       if (!res.ok) throw new Error('Failed to save rules');
       setSaved(true);
+      router.refresh();
     } catch {
       setError('Failed to save rules');
     } finally {
