@@ -6,7 +6,9 @@ export function getVisibleOptions(
   allRules: CompatibilityRule[]
 ): Option[] {
   const available = (step.options ?? []).filter((o) => o.available);
-  const precedingSelections = Object.values(selections);
+  const precedingSelections = Object.entries(selections)
+    .filter(([stepId]) => stepId !== step.id)
+    .map(([, optionId]) => optionId)
 
   if (precedingSelections.length === 0) return available;
 
