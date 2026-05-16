@@ -18,12 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] Smoke-test image upload via admin panel (option image)
 - [x] Smoke-test quote submission — confirm both owner and customer emails arrive
 
-### Phase 3 — Styling & Polish
-- [ ] Walk full customer configurator on mobile (375px) and desktop (1280px) — note rough edges
-- [ ] Walk full admin panel — note rough edges
-- [ ] Implement styling changes (Tailwind only, mobile-first)
-
-### Phase 4 — Testing
+### Phase 3 — Testing
 **Backend:**
 - [ ] `GET /api/steps` — returns steps + options
 - [ ] `POST /api/submissions` — saves to DB, triggers both emails
@@ -38,6 +33,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [ ] Admin: submission history
 - [ ] Login / logout flow
 
+### Phase 4 — Styling & Polish
+- [ ] Walk full customer configurator on mobile (375px) and desktop (1280px) — note rough edges
+- [ ] Walk full admin panel — note rough edges
+- [ ] Implement styling changes (Tailwind only, mobile-first)
+
 ### Phase 5 — Deploy
 - [ ] Connect repo to Vercel, set all env vars in Vercel dashboard
 - [ ] Update `NEXTAUTH_URL` to production URL
@@ -46,7 +46,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Starting prompt for any new session:**
 > We're building a custom candle configurator MVP. Read `CLAUDE.md` for full context and current status, then continue from where we left off.
 
-**Last session ended:** Phase 2 complete. Next: Phase 3 — styling & polish (walk configurator + admin on mobile and desktop, implement Tailwind fixes).
+**Last session ended:** Phase 2 complete + brand colors applied. Next: Phase 3 — testing (Postman backend routes, then full frontend journey).
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
