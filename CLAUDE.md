@@ -12,11 +12,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] Customer configurator UI — `Configurator.tsx`, `StepNav.tsx`, `OptionGrid.tsx`, `OptionCard.tsx`, `SelectionSummary.tsx`, `QuoteForm.tsx`
 - [x] Admin panel UI — steps/options CRUD, image uploader, compatibility editor, submission history, login
 
-### Phase 2 — Services Setup
-- [ ] Create Cloudinary account → fill `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` in `.env.local`
-- [ ] Create Resend account → verify sender domain/email → fill `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `OWNER_EMAIL` in `.env.local`
-- [ ] Smoke-test image upload via admin panel (option image)
-- [ ] Smoke-test quote submission — confirm both owner and customer emails arrive
+### Phase 2 — Services Setup (Done)
+- [x] Create Cloudinary account → fill `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` in `.env.local`
+- [x] Create Resend account → verify sender domain/email → fill `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `OWNER_EMAIL` in `.env.local`
+- [x] Smoke-test image upload via admin panel (option image)
+- [x] Smoke-test quote submission — confirm both owner and customer emails arrive
 
 ### Phase 3 — Styling & Polish
 - [ ] Walk full customer configurator on mobile (375px) and desktop (1280px) — note rough edges
@@ -46,7 +46,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Starting prompt for any new session:**
 > We're building a custom candle configurator MVP. Read `CLAUDE.md` for full context and current status, then continue from where we left off.
 
-**Last session ended:** Phase 1 complete. Next: Phase 2 — services setup (Cloudinary + Resend credentials).
+**Last session ended:** Phase 2 complete. Next: Phase 3 — styling & polish (walk configurator + admin on mobile and desktop, implement Tailwind fixes).
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
