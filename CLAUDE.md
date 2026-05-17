@@ -57,10 +57,10 @@ See `IDEAS.md` for full design notes and implementation details.
 **Idea 5 — Copy compatibility rules from another option (Done)**
 - [x] Add "Copy rules from…" dropdown in compatibility editor when in Choose mode (no schema change)
 
-**Idea 4 — Preserve configurator state on refresh**
-- [ ] Persist selections + step index to localStorage with version stamp (hash of step IDs in order)
-- [ ] Restore on mount; call `resetInvalidSelections` after restore; clamp `currentStepIndex` to `steps.length - 1`
-- [ ] Show dismissible banner on version mismatch; clear key on successful submission
+**Idea 4 — Preserve configurator state on refresh (Done)**
+- [x] Persist selections + step index to localStorage with version stamp (hash of step IDs in order)
+- [x] Restore on mount; call `resetInvalidSelections` after restore; clamp `currentStepIndex` to `steps.length - 1`
+- [x] Show dismissible banner on version mismatch; clear key on successful submission
 
 ### Phase 5 — Styling & Polish
 - [ ] Walk full customer configurator on mobile (375px) and desktop (1280px) — note rough edges

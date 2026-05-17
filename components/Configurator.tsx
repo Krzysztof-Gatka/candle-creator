@@ -1,12 +1,18 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Step, Rule, Selections } from '@/types';
 import {
   resetInvalidSelections,
   getUnavailableStepIds,
   getOptionsWithStatus,
 } from '@/lib/compatibility';
+import {
+  hashSteps,
+  loadState,
+  saveState,
+  clearState,
+} from '@/lib/configuratorPersistence';
 import StepNav from './StepNav';
 import OptionGrid from './OptionGrid';
 import SelectionSummary from './SelectionSummary';
@@ -30,6 +36,9 @@ export default function Configurator() {
   const [error, setError] = useState<string | null>(null);
   const [showUnavailable, setShowUnavailable] = useState(true);
   const [pendingTargetIndex, setPendingTargetIndex] = useState<number | null>(null);
+  const [staleRestoreNotice, setStaleRestoreNotice] = useState(false);
+  const versionRef = useRef<string | null>(null);
+  const restoredRef = useRef(false);
 
   useEffect(() => {
     fetch('/api/steps')
@@ -40,10 +49,38 @@ export default function Configurator() {
       .then(({ steps, rules }) => {
         setSteps(steps);
         setRules(rules);
+
+        const version = hashSteps(steps);
+        versionRef.current = version;
+        const saved = loadState();
+        if (saved) {
+          if (saved.version === version) {
+            const cleaned = resetInvalidSelections(saved.selections, steps, rules);
+            const clampedIndex = Math.min(
+              Math.max(saved.currentStepIndex, 0),
+              Math.max(steps.length - 1, 0)
+            );
+            setSelections(cleaned);
+            setCurrentStepIndex(clampedIndex);
+          } else {
+            clearState();
+            setStaleRestoreNotice(true);
+          }
+        }
+        restoredRef.current = true;
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!restoredRef.current || !versionRef.current) return;
+    saveState({
+      version: versionRef.current,
+      selections,
+      currentStepIndex,
+    });
+  }, [selections, currentStepIndex]);
 
   function handleSelect(optionId: string) {
     const currentStep = steps[currentStepIndex];
@@ -174,6 +211,22 @@ export default function Configurator() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+        {staleRestoreNotice && (
+          <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-4 py-3 text-sm">
+            <p className="flex-1">
+              The configurator has changed since your last visit, so your previous
+              selections couldn&apos;t be restored.
+            </p>
+            <button
+              type="button"
+              onClick={() => setStaleRestoreNotice(false)}
+              className="text-amber-700 hover:text-amber-900 font-medium"
+              aria-label="Dismiss"
+            >
+              ×
+            </button>
+          </div>
+        )}
         {phase === 'configure' ? (
           <>
             <div className="flex items-center justify-between">
@@ -259,7 +312,13 @@ export default function Configurator() {
                 unavailableStepIds={unavailableStepIds}
               />
             </div>
-            <QuoteForm selections={selections} onSuccess={() => window.location.href = '/success'} />
+            <QuoteForm
+              selections={selections}
+              onSuccess={() => {
+                clearState();
+                window.location.href = '/success';
+              }}
+            />
           </>
         )}
       </main>
