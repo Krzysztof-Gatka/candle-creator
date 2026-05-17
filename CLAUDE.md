@@ -48,11 +48,11 @@ See `IDEAS.md` for full design notes and implementation details.
 - [x] Update `OptionCard` — disabled styling; desktop hover + click/focus reveal; mobile pinned banner with explicit × close button
 - [x] Add per-session show/hide unavailable toggle (single setting in `Configurator.tsx`)
 
-**Idea 6 — Forward-only rules + rewinding back nav**
-- [ ] Compatibility editor lists only later steps (`target_step.position > source_step.position`)
-- [ ] `lib/compatibility.ts` defensively ignores any rule violating the forward invariant
-- [ ] Customer back-nav (Back button + progress-bar jumps) clears selections from `targetIndex + 1` forward, after a `ConfirmDialog` confirmation
-- [ ] Step reorder route surgically deletes only rules whose new ordering breaks the forward invariant
+**Idea 6 — Forward-only rules + rewinding back nav (Done)**
+- [x] Compatibility editor lists only later steps (`target_step.position > source_step.position`)
+- [x] `lib/compatibility.ts` defensively ignores any rule violating the forward invariant
+- [x] Customer back-nav (Back button + progress-bar jumps) clears selections from `targetIndex + 1` forward, after a `ConfirmDialog` confirmation
+- [x] Step reorder route surgically deletes only rules whose new ordering breaks the forward invariant
 
 **Idea 5 — Copy compatibility rules from another option**
 - [ ] Add "Copy rules from…" dropdown in compatibility editor when in Choose mode (no schema change)
