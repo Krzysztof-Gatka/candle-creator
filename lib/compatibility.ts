@@ -71,3 +71,44 @@ export function getUnavailableStepIds(
   }
   return unavailable;
 }
+
+export interface OptionStatus {
+  option: Option;
+  disabled: boolean;
+  blockedBy: string[];
+}
+
+export function getOptionsWithStatus(
+  step: Step,
+  selections: Selections,
+  rules: Rule[],
+  allSteps: Step[]
+): OptionStatus[] {
+  const available = (step.options ?? []).filter((o) => o.available);
+  const precedingSelectedIds = Object.entries(selections)
+    .filter(([stepId]) => stepId !== step.id)
+    .map(([, optionId]) => optionId);
+
+  const optionNameById = new Map<string, string>();
+  for (const s of allSteps) {
+    for (const o of s.options ?? []) optionNameById.set(o.id, o.name);
+  }
+
+  return available.map((option) => {
+    const blockedBy: string[] = [];
+    for (const selectedId of precedingSelectedIds) {
+      const rule = rules.find(
+        (r) => r.source_option_id === selectedId && r.target_step_id === step.id
+      );
+      if (!rule || rule.mode === 'all') continue;
+
+      const blocks =
+        rule.mode === 'none' || !rule.allowed_option_ids.includes(option.id);
+
+      if (blocks) {
+        blockedBy.push(optionNameById.get(selectedId) ?? '(unknown)');
+      }
+    }
+    return { option, disabled: blockedBy.length > 0, blockedBy };
+  });
+}

@@ -2,7 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import type { Step, Rule, Selections } from '@/types';
-import { getVisibleOptions, resetInvalidSelections, getUnavailableStepIds } from '@/lib/compatibility';
+import {
+  resetInvalidSelections,
+  getUnavailableStepIds,
+  getOptionsWithStatus,
+} from '@/lib/compatibility';
 import StepNav from './StepNav';
 import OptionGrid from './OptionGrid';
 import SelectionSummary from './SelectionSummary';
@@ -23,6 +27,7 @@ export default function Configurator() {
   const [phase, setPhase] = useState<Phase>('configure');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showUnavailable, setShowUnavailable] = useState(true);
 
   useEffect(() => {
     fetch('/api/steps')
@@ -72,9 +77,13 @@ export default function Configurator() {
   const isCurrentStepUnavailable = currentStep
     ? unavailableStepIds.has(currentStep.id)
     : false;
-  const visibleOptions = currentStep
-    ? getVisibleOptions(currentStep, selections, rules)
+  const optionsWithStatus = currentStep
+    ? getOptionsWithStatus(currentStep, selections, rules, steps)
     : [];
+  const hasDisabledOptions = optionsWithStatus.some((o) => o.disabled);
+  const gridItems = showUnavailable
+    ? optionsWithStatus
+    : optionsWithStatus.filter((o) => !o.disabled);
   const currentSelection = currentStep ? selections[currentStep.id] : undefined;
   const isLastStep = currentStepIndex === steps.length - 1;
   const canAdvance = isCurrentStepUnavailable || !!currentSelection;
@@ -132,8 +141,8 @@ export default function Configurator() {
               </span>
             </div>
 
-            {isCurrentStepUnavailable ? (
-              <div className="bg-gray-50 border border-gray-200 rounded-xl px-6 py-10 text-center">
+            {isCurrentStepUnavailable && (
+              <div className="bg-gray-50 border border-gray-200 rounded-xl px-6 py-6 text-center">
                 <p className="text-gray-600 font-medium mb-1">
                   This step has no options available for your current selections.
                 </p>
@@ -141,9 +150,23 @@ export default function Configurator() {
                   You can continue to the next step.
                 </p>
               </div>
-            ) : (
+            )}
+
+            {hasDisabledOptions && (
+              <div className="flex justify-end -mb-2">
+                <button
+                  type="button"
+                  onClick={() => setShowUnavailable((v) => !v)}
+                  className="text-xs text-amber-700 hover:underline"
+                >
+                  {showUnavailable ? 'Hide unavailable' : 'Show unavailable'}
+                </button>
+              </div>
+            )}
+
+            {gridItems.length > 0 && (
               <OptionGrid
-                options={visibleOptions}
+                items={gridItems}
                 selectedOptionId={currentSelection}
                 onSelect={handleSelect}
               />

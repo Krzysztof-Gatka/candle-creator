@@ -1,16 +1,16 @@
 'use client';
 
-import type { Option } from '@/types';
 import OptionCard from './OptionCard';
+import type { OptionStatus } from '@/lib/compatibility';
 
 interface Props {
-  options: Option[];
+  items: OptionStatus[];
   selectedOptionId: string | undefined;
   onSelect: (optionId: string) => void;
 }
 
-export default function OptionGrid({ options, selectedOptionId, onSelect }: Props) {
-  if (options.length === 0) {
+export default function OptionGrid({ items, selectedOptionId, onSelect }: Props) {
+  if (items.length === 0) {
     return (
       <p className="text-center text-gray-400 py-12">
         No options available for this step.
@@ -20,11 +20,13 @@ export default function OptionGrid({ options, selectedOptionId, onSelect }: Prop
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-      {options.map((option) => (
+      {items.map(({ option, disabled, blockedBy }) => (
         <OptionCard
           key={option.id}
           option={option}
           selected={option.id === selectedOptionId}
+          disabled={disabled}
+          blockedBy={blockedBy}
           onSelect={onSelect}
         />
       ))}
