@@ -3,18 +3,23 @@ import type { Step, Option, Rule, Selections } from '@/types';
 export function getVisibleOptions(
   step: Step,
   selections: Selections,
-  rules: Rule[]
+  rules: Rule[],
+  allSteps: Step[]
 ): Option[] {
   const available = (step.options ?? []).filter((o) => o.available);
-  const precedingOptionIds = Object.entries(selections)
-    .filter(([stepId]) => stepId !== step.id)
-    .map(([, optionId]) => optionId);
+  const precedingEntries = Object.entries(selections).filter(
+    ([stepId]) => stepId !== step.id
+  );
 
-  if (precedingOptionIds.length === 0) return available;
+  if (precedingEntries.length === 0) return available;
 
+  const stepPositionById = new Map(allSteps.map((s) => [s.id, s.position]));
   let allowedIds: string[] | null = null;
 
-  for (const optionId of precedingOptionIds) {
+  for (const [sourceStepId, optionId] of precedingEntries) {
+    const sourcePos = stepPositionById.get(sourceStepId);
+    if (sourcePos === undefined || sourcePos >= step.position) continue;
+
     const rule = rules.find(
       (r) => r.source_option_id === optionId && r.target_step_id === step.id
     );
@@ -45,7 +50,7 @@ export function resetInvalidSelections(
     const currentSelection = updated[step.id];
     if (!currentSelection) continue;
 
-    const visible = getVisibleOptions(step, updated, rules);
+    const visible = getVisibleOptions(step, updated, rules, steps);
     const stillValid = visible.some((o) => o.id === currentSelection);
 
     if (!stillValid) {
@@ -65,7 +70,7 @@ export function getUnavailableStepIds(
   for (const step of steps) {
     const hasAvailableOptions = (step.options ?? []).some((o) => o.available);
     if (!hasAvailableOptions) continue;
-    if (getVisibleOptions(step, selections, rules).length === 0) {
+    if (getVisibleOptions(step, selections, rules, steps).length === 0) {
       unavailable.add(step.id);
     }
   }
@@ -85,10 +90,11 @@ export function getOptionsWithStatus(
   allSteps: Step[]
 ): OptionStatus[] {
   const available = (step.options ?? []).filter((o) => o.available);
-  const precedingSelectedIds = Object.entries(selections)
-    .filter(([stepId]) => stepId !== step.id)
-    .map(([, optionId]) => optionId);
+  const precedingEntries = Object.entries(selections).filter(
+    ([stepId]) => stepId !== step.id
+  );
 
+  const stepPositionById = new Map(allSteps.map((s) => [s.id, s.position]));
   const optionNameById = new Map<string, string>();
   for (const s of allSteps) {
     for (const o of s.options ?? []) optionNameById.set(o.id, o.name);
@@ -96,7 +102,10 @@ export function getOptionsWithStatus(
 
   return available.map((option) => {
     const blockedBy: string[] = [];
-    for (const selectedId of precedingSelectedIds) {
+    for (const [sourceStepId, selectedId] of precedingEntries) {
+      const sourcePos = stepPositionById.get(sourceStepId);
+      if (sourcePos === undefined || sourcePos >= step.position) continue;
+
       const rule = rules.find(
         (r) => r.source_option_id === selectedId && r.target_step_id === step.id
       );

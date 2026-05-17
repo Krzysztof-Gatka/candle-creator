@@ -11,6 +11,7 @@ import StepNav from './StepNav';
 import OptionGrid from './OptionGrid';
 import SelectionSummary from './SelectionSummary';
 import QuoteForm from './QuoteForm';
+import ConfirmDialog from './ui/ConfirmDialog';
 
 interface ApiResponse {
   steps: Step[];
@@ -28,6 +29,7 @@ export default function Configurator() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showUnavailable, setShowUnavailable] = useState(true);
+  const [pendingTargetIndex, setPendingTargetIndex] = useState<number | null>(null);
 
   useEffect(() => {
     fetch('/api/steps')
@@ -64,9 +66,51 @@ export default function Configurator() {
       return;
     }
     if (currentStepIndex > 0) {
-      setCurrentStepIndex((i) => i - 1);
+      requestBackwardNav(currentStepIndex - 1);
     }
   }
+
+  function requestBackwardNav(targetIndex: number) {
+    if (targetIndex === currentStepIndex) return;
+    const wouldClear = steps
+      .slice(targetIndex + 1)
+      .filter((s) => !!selections[s.id]).length;
+    if (wouldClear === 0) {
+      setCurrentStepIndex(targetIndex);
+      return;
+    }
+    setPendingTargetIndex(targetIndex);
+  }
+
+  function handleStepClick(targetIndex: number) {
+    if (targetIndex < currentStepIndex) {
+      requestBackwardNav(targetIndex);
+    } else {
+      setCurrentStepIndex(targetIndex);
+    }
+  }
+
+  function confirmBackwardNav() {
+    if (pendingTargetIndex === null) return;
+    const next = { ...selections };
+    for (let i = pendingTargetIndex + 1; i < steps.length; i++) {
+      delete next[steps[i].id];
+    }
+    setSelections(next);
+    setCurrentStepIndex(pendingTargetIndex);
+    setPendingTargetIndex(null);
+  }
+
+  function cancelBackwardNav() {
+    setPendingTargetIndex(null);
+  }
+
+  const pendingClearCount =
+    pendingTargetIndex !== null
+      ? steps
+          .slice(pendingTargetIndex + 1)
+          .filter((s) => !!selections[s.id]).length
+      : 0;
 
   const completedStepIds = new Set(
     steps.filter((s) => selections[s.id]).map((s) => s.id)
@@ -123,7 +167,7 @@ export default function Configurator() {
               currentStepIndex={currentStepIndex}
               completedStepIds={completedStepIds}
               unavailableStepIds={unavailableStepIds}
-              onStepClick={setCurrentStepIndex}
+              onStepClick={handleStepClick}
             />
           )}
         </div>
@@ -219,6 +263,20 @@ export default function Configurator() {
           </>
         )}
       </main>
+
+      <ConfirmDialog
+        open={pendingTargetIndex !== null}
+        title="Go back?"
+        description={`This will clear your selection${
+          pendingClearCount === 1 ? '' : 's'
+        } for ${pendingClearCount} later step${
+          pendingClearCount === 1 ? '' : 's'
+        }.`}
+        confirmLabel="Go back"
+        cancelLabel="Stay here"
+        onConfirm={confirmBackwardNav}
+        onCancel={cancelBackwardNav}
+      />
     </div>
   );
 }

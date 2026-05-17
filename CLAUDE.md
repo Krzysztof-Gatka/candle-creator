@@ -43,10 +43,16 @@ See `IDEAS.md` for full design notes and implementation details.
 - [x] Update compatibility editor UI — All / None / Choose mode selector per target step
 - [x] Update customer configurator — flat progress bar with current-step highlight, unavailable-step messaging, "Not available" in selection summary
 
-**Idea 3 — Show all options, disable incompatible ones**
-- [ ] Add `getOptionsWithStatus` to compatibility logic — returns `{ option, disabled, blockedBy[] }` listing **all** blocking prior selections
-- [ ] Update `OptionCard` — disabled styling; desktop hover + click/focus reveal; mobile inline banner with explicit × close button
-- [ ] Add per-session show/hide unavailable toggle (single setting in `Configurator.tsx`)
+**Idea 3 — Show all options, disable incompatible ones (Done)**
+- [x] Add `getOptionsWithStatus` to compatibility logic — returns `{ option, disabled, blockedBy[] }` listing **all** blocking prior selections
+- [x] Update `OptionCard` — disabled styling; desktop hover + click/focus reveal; mobile pinned banner with explicit × close button
+- [x] Add per-session show/hide unavailable toggle (single setting in `Configurator.tsx`)
+
+**Idea 6 — Forward-only rules + rewinding back nav**
+- [ ] Compatibility editor lists only later steps (`target_step.position > source_step.position`)
+- [ ] `lib/compatibility.ts` defensively ignores any rule violating the forward invariant
+- [ ] Customer back-nav (Back button + progress-bar jumps) clears selections from `targetIndex + 1` forward, after a `ConfirmDialog` confirmation
+- [ ] Step reorder route surgically deletes only rules whose new ordering breaks the forward invariant
 
 **Idea 5 — Copy compatibility rules from another option**
 - [ ] Add "Copy rules from…" dropdown in compatibility editor when in Choose mode (no schema change)
@@ -120,9 +126,11 @@ Custom candle configurator — a request-for-quote (RFQ) MVP. Customers build a 
 
 The core domain logic. Rules are stored per `(source_option, target_step)` pair with a `mode` of `'all'`, `'none'`, or `'choose'`. `'all'` is the absence-of-rule default and is not persisted (no row in `rules`). `'none'` blocks the entire target step. `'choose'` whitelists option IDs via the `rule_allowed_options` child table.
 
-`getVisibleOptions(step, selections, rules)` computes which options to show on a given step:
+**Forward-only invariant:** rules are only meaningful when the source option's step has a strictly smaller `position` than the target step. The admin compatibility editor only surfaces later steps; `getVisibleOptions` / `getOptionsWithStatus` defensively filter out any rule violating this, and the step-reorder route surgically deletes rules whose ordering breaks under the new positions (see `app/api/admin/steps/reorder/route.ts`). See memory `project-forward-only-rules` for details.
 
-1. Walk every preceding selection's rule for this target step.
+`getVisibleOptions(step, selections, rules, allSteps)` computes which options to show on a given step:
+
+1. Walk every preceding selection (i.e. selection on a step with smaller `position`) and look up its rule for the current step.
 2. Missing rule or `mode === 'all'` → no restriction (skip).
 3. `mode === 'none'` → return `[]` immediately. **`'none'` is strictly stronger than `'choose'`** (conflict policy).
 4. `mode === 'choose'` → intersect the allowed-option set with the running intersection.

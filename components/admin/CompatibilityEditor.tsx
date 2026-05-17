@@ -18,8 +18,10 @@ interface StepState {
 export default function CompatibilityEditor({ sourceOption, allSteps, initialRules }: Props) {
   const router = useRouter();
 
+  const sourceStepPosition =
+    allSteps.find((s) => s.id === sourceOption.step_id)?.position ?? -Infinity;
   const otherSteps = allSteps.filter(
-    (s) => s.id !== sourceOption.step_id && (s.options?.length ?? 0) > 0
+    (s) => s.position > sourceStepPosition && (s.options?.length ?? 0) > 0
   );
 
   const [stateByStep, setStateByStep] = useState<Record<string, StepState>>(() => {
@@ -96,7 +98,7 @@ export default function CompatibilityEditor({ sourceOption, allSteps, initialRul
   if (otherSteps.length === 0) {
     return (
       <p className="text-sm text-gray-400 py-4">
-        No other steps with options to restrict.
+        No later steps to restrict.
       </p>
     );
   }

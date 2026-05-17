@@ -42,12 +42,17 @@ Each option carries a per-target-step **rule** with one of three modes:
 - **None** — blocks the entire target step. When the customer reaches it, they see an explanation that the step has no options for their current selections and are allowed to continue without selecting.
 - **Choose** — whitelists specific options on the target step.
 
+**Rules are forward-only.** An option in step A can only carry rules targeting steps with a strictly larger `position`. The compatibility editor only surfaces later steps, and the customer-facing filter ignores any rule that violates this — so reordering steps or migrating data can never produce a backwards-pointing rule that silently affects display.
+
 When the customer makes a selection, subsequent steps filter their options accordingly:
 
 - For each later step, the visible items are the **intersection** of all `Choose` whitelists set by the currently selected items in preceding steps.
 - A selected item whose rule is `All` (or absent) for a given later step contributes no restriction.
 - **`None` is strictly stronger than `Choose`** — if any preceding selection sets `None` for a target step, the step is unavailable regardless of other selections' whitelists.
-- If the customer goes back and changes a choice, any later step whose visible option set changes will **reset** its current selection to avoid showing an invalid state.
+
+**Backward navigation rewinds the trail.** Pressing Back, or clicking an earlier step in the progress bar, clears every selection from `targetIndex + 1` forward — after a confirmation dialog naming how many selections will be lost. This prevents stale-but-technically-valid downstream picks from surviving a deliberate rewind and protects against misclicks on the progress bar.
+
+If the customer instead **changes** an earlier selection in place (without navigating away), any later step whose visible option set changes will **reset** its current selection automatically (`resetInvalidSelections`).
 
 Example:
 - Container A → Lid step: `Choose` {Twisted Lid, Flat Lid}
@@ -147,10 +152,12 @@ The admin can:
 For each step, the admin can:
 - **Add** a new option (name + image upload)
 - **Edit** an existing option (name, image)
-- **Define compatibility**: when editing an option, choose for each *later* step whether this option allows **All** options (no restriction), blocks the step entirely (**None**), or restricts to specific options (**Choose**). The default is **All**.
+- **Define compatibility**: when editing an option, choose for each *later* step (steps with a larger `position` than this option's step) whether this option allows **All** options (no restriction), blocks the step entirely (**None**), or restricts to specific options (**Choose**). The default is **All**. Earlier steps are not listed — rules are forward-only.
 - **Mark as unavailable** (hides from customers without deleting)
 - **Delete** an option permanently
 - **Reorder** options within the step
+
+**Reordering steps** preserves all rules that still satisfy the forward-only invariant under the new ordering. Only rules whose `source_step.position >= target_step.position` after the move are deleted; the rest are left intact.
 
 ### 4.3.1 Workflow: Defining a New Step and Its Options
 

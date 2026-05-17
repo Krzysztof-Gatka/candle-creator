@@ -65,13 +65,14 @@ src/
 │   │   ├── CompatibilityEditor.tsx    # All / None / Choose mode selector per target step
 │   │   ├── ImageUploader.tsx          # Direct-to-Cloudinary upload widget
 │   │   └── SubmissionList.tsx         # Quote request history table
-│   └── ui/                            # Shared primitives (Button, Modal, etc.)
+│   └── ui/
+│       └── ConfirmDialog.tsx          # Tailwind-only modal primitive (Cancel / Confirm, Esc + backdrop = Cancel)
 ├── lib/
 │   ├── supabase.ts                    # Supabase client (anon + service role)
 │   ├── auth.ts                        # NextAuth config
 │   ├── cloudinary.ts                  # Sign upload URL helper
 │   ├── resend.ts                      # Email templates + send helpers
-│   └── compatibility.ts              # getVisibleOptions() / resetInvalidSelections() / getUnavailableStepIds()
+│   └── compatibility.ts              # getVisibleOptions() / resetInvalidSelections() / getUnavailableStepIds() / getOptionsWithStatus() — enforces the forward-only invariant on read
 ├── middleware.ts                       # Protect /admin/* routes via NextAuth
 └── types.ts                           # Shared TypeScript types
 ```
@@ -165,12 +166,20 @@ Configurator.tsx   -- holds: currentStep, selections[], steps[] from API
   └── QuoteForm        ← onSubmit → POST /api/submissions → /success
 ```
 
-`getVisibleOptions(step, selections, rules)`,
-`resetInvalidSelections(selections, steps, rules)`, and
-`getUnavailableStepIds(steps, selections, rules)` live in
+`getVisibleOptions(step, selections, rules, allSteps)`,
+`resetInvalidSelections(selections, steps, rules)`,
+`getUnavailableStepIds(steps, selections, rules)`, and
+`getOptionsWithStatus(step, selections, rules, allSteps)` live in
 `lib/compatibility.ts` and are called inside `Configurator.tsx` on every
 selection change — no global state library needed. Rules are resolved per
-`(source_option, target_step)` with conflict policy `'none'` > `'choose'`.
+`(source_option, target_step)` with conflict policy `'none'` > `'choose'`,
+and rules whose source step does not have a strictly smaller `position`
+than the target step are ignored.
+
+**Backward navigation** (Back button or jumping to an earlier step in the
+progress bar) routes through `requestBackwardNav`, which prompts the user
+via `components/ui/ConfirmDialog.tsx` before clearing every selection from
+`targetIndex + 1` forward and navigating.
 
 ### Admin panel
 

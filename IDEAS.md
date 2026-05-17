@@ -158,12 +158,31 @@ No schema change. Rules are only persisted on Save, so applying a copy is non-de
 
 ---
 
+## Idea 6 — Forward-only rules + rewinding back nav
+
+**What:** Tighten the wizard model in two related ways:
+
+1. **Admin:** the compatibility editor only lets you target steps that come *after* the source option's step. Backward rules can't be created.
+2. **Customer:** any backward navigation (Back button or jumping to an earlier step in the progress bar) clears every selection from `targetIndex + 1` forward, after a confirmation dialog mentioning how many selections will be cleared. Forward navigation and same-step changes are unaffected — `resetInvalidSelections` still cascades when an earlier pick is changed in place.
+
+**Status:** Approved. Implements alongside a defensive lib-level filter (`source_step.position < target_step.position`) and a reorder-route cleanup that surgically deletes rules now violating the invariant after a step reorder.
+
+### Why
+- Bidirectional rules don't fit a linear wizard — a later option can't meaningfully constrain an already-passed earlier step.
+- Silent downstream invalidation after walking back several steps feels confusing; a confirmation makes the rewind explicit and protects against progress-bar misclicks.
+
+### Reorder cascade
+Reordering doesn't blanket-delete rules touching moved steps. The route walks every existing rule and only drops the ones where `new_position[source_step] >= new_position[target_step]`. Untouched rules survive.
+
+---
+
 ## Priority / order recommendation
 
-1. **Idea 1 + 2** — Implement together (1 adds the unified rule model and "None" mode, 2 handles the resulting unavailable steps). Schema migration required.
-2. **Idea 3** — Show disabled options with reasons. Works well after 1 & 2 are in place.
-3. **Idea 5** — Copy-from helper in compatibility editor.
-4. **Idea 4** — State preservation on refresh. No-brainer, well understood.
+1. **Idea 1 + 2** — Implement together (1 adds the unified rule model and "None" mode, 2 handles the resulting unavailable steps). Schema migration required. **(Done)**
+2. **Idea 3** — Show disabled options with reasons. Works well after 1 & 2 are in place. **(Done)**
+3. **Idea 6** — Forward-only rules + rewinding back nav. Tightens the wizard model end-to-end.
+4. **Idea 5** — Copy-from helper in compatibility editor.
+5. **Idea 4** — State preservation on refresh. No-brainer, well understood.
 
 ### Cross-cutting note
 `lib/compatibility.ts` is about to grow significantly. After Ideas 1+2+3 land it owns: option visibility, option disabledness, blocked-by reasons, and step-availability. Plan to split it into focused functions (`getOptionsWithStatus`, `getStepAvailability`, alongside the existing `resetInvalidSelections`) rather than letting one function grow tentacles.
