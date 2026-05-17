@@ -102,9 +102,9 @@ export default function CompatibilityEditor({ sourceOption, allSteps, allRules }
       });
       map.set(rule.target_step_id, arr);
     }
-    for (const arr of map.values()) {
+    map.forEach((arr) => {
       arr.sort((a, b) => a.label.localeCompare(b.label));
-    }
+    });
     return map;
   }, [allRules, sourceOption.id, allSteps]);
 
