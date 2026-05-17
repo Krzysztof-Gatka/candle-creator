@@ -6,43 +6,53 @@ interface Props {
   steps: Step[];
   currentStepIndex: number;
   completedStepIds: Set<string>;
+  unavailableStepIds: Set<string>;
   onStepClick: (index: number) => void;
 }
 
-export default function StepNav({ steps, currentStepIndex, completedStepIds, onStepClick }: Props) {
+export default function StepNav({
+  steps,
+  currentStepIndex,
+  completedStepIds,
+  unavailableStepIds,
+  onStepClick,
+}: Props) {
   return (
-    <nav className="w-full overflow-x-auto">
-      <ol className="flex min-w-max gap-0">
+    <nav className="w-full">
+      <ol className="flex w-full gap-1.5">
         {steps.map((step, i) => {
           const isActive = i === currentStepIndex;
           const isDone = completedStepIds.has(step.id);
-          const isAccessible = i <= currentStepIndex || isDone;
+          const isUnavailable = unavailableStepIds.has(step.id);
+          const isAccessible = i <= currentStepIndex || isDone || isUnavailable;
+
+          let segmentClasses =
+            'h-1.5 rounded-full transition-colors bg-gray-200';
+          if (isUnavailable && !isActive) segmentClasses = 'h-1.5 rounded-full bg-gray-300';
+          if (isDone && !isActive) segmentClasses = 'h-1.5 rounded-full bg-amber-300';
+          if (isActive) segmentClasses = 'h-1.5 rounded-full bg-amber-600';
+
+          let labelClasses = 'text-[11px] sm:text-xs text-gray-400 truncate';
+          if (isUnavailable && !isActive)
+            labelClasses = 'text-[11px] sm:text-xs text-gray-400 italic truncate line-through';
+          if (isDone && !isActive)
+            labelClasses = 'text-[11px] sm:text-xs text-amber-700 truncate';
+          if (isActive)
+            labelClasses = 'text-[11px] sm:text-xs font-semibold text-amber-700 truncate';
 
           return (
-            <li key={step.id} className="flex items-center">
+            <li key={step.id} className="flex-1 min-w-0">
               <button
+                type="button"
                 onClick={() => isAccessible && onStepClick(i)}
                 disabled={!isAccessible}
-                className={`flex flex-col items-center gap-1 px-3 py-2 text-xs font-medium transition-colors
-                  ${isActive ? 'text-amber-700' : isDone ? 'text-green-700' : 'text-gray-400'}
-                  ${isAccessible ? 'cursor-pointer' : 'cursor-default'}
-                `}
+                className={`block w-full text-left ${isAccessible ? 'cursor-pointer' : 'cursor-default'}`}
               >
-                <span
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2
-                    ${isActive ? 'border-amber-600 bg-amber-600 text-white' : isDone ? 'border-green-600 bg-green-600 text-white' : 'border-gray-300 bg-white text-gray-400'}
-                  `}
-                >
-                  {isDone && !isActive ? '✓' : i + 1}
-                </span>
-                <span className="hidden sm:block max-w-[80px] text-center leading-tight">
-                  {step.name}
-                </span>
+                <div className={segmentClasses} />
+                <div className="mt-1.5 flex items-center gap-1">
+                  <span className={labelClasses}>{step.name}</span>
+                </div>
               </button>
-
-              {i < steps.length - 1 && (
-                <div className={`h-0.5 w-6 mx-1 ${isDone ? 'bg-green-400' : 'bg-gray-200'}`} />
-              )}
             </li>
           );
         })}

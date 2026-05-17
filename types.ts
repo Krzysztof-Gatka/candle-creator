@@ -14,9 +14,13 @@ export interface Option {
   position: number;
 }
 
-export interface CompatibilityRule {
+export type RuleMode = 'all' | 'none' | 'choose';
+
+export interface Rule {
   source_option_id: string;
-  target_option_id: string;
+  target_step_id: string;
+  mode: RuleMode;
+  allowed_option_ids: string[];
 }
 
 export interface Submission {

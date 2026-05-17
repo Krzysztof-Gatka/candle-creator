@@ -17,10 +17,20 @@ create table options (
   position  int  not null
 );
 
-create table compatibility_rules (
+create table rules (
   source_option_id uuid not null references options(id) on delete cascade,
-  target_option_id uuid not null references options(id) on delete cascade,
-  primary key (source_option_id, target_option_id)
+  target_step_id   uuid not null references steps(id)   on delete cascade,
+  mode             text not null check (mode in ('all', 'none', 'choose')),
+  primary key (source_option_id, target_step_id)
+);
+
+create table rule_allowed_options (
+  source_option_id uuid not null,
+  target_step_id   uuid not null,
+  option_id        uuid not null references options(id) on delete cascade,
+  primary key (source_option_id, target_step_id, option_id),
+  foreign key (source_option_id, target_step_id)
+    references rules(source_option_id, target_step_id) on delete cascade
 );
 
 create table submissions (

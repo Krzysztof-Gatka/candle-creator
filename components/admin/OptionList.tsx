@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import type { Option, Step, CompatibilityRule } from '@/types';
+import type { Option, Step, Rule } from '@/types';
 import OptionEditor from './OptionEditor';
 import CompatibilityEditor from './CompatibilityEditor';
 
@@ -11,7 +11,7 @@ interface Props {
   stepId: string;
   initialOptions: Option[];
   allSteps: Step[];
-  allRules: CompatibilityRule[];
+  allRules: Rule[];
 }
 
 export default function OptionList({ stepId, initialOptions, allSteps, allRules }: Props) {

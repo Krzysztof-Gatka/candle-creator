@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import type { Step, CompatibilityRule, Selections } from '@/types';
-import { getVisibleOptions, resetInvalidSelections } from '@/lib/compatibility';
+import type { Step, Rule, Selections } from '@/types';
+import { getVisibleOptions, resetInvalidSelections, getUnavailableStepIds } from '@/lib/compatibility';
 import StepNav from './StepNav';
 import OptionGrid from './OptionGrid';
 import SelectionSummary from './SelectionSummary';
@@ -10,14 +10,14 @@ import QuoteForm from './QuoteForm';
 
 interface ApiResponse {
   steps: Step[];
-  rules: CompatibilityRule[];
+  rules: Rule[];
 }
 
 type Phase = 'configure' | 'quote';
 
 export default function Configurator() {
   const [steps, setSteps] = useState<Step[]>([]);
-  const [rules, setRules] = useState<CompatibilityRule[]>([]);
+  const [rules, setRules] = useState<Rule[]>([]);
   const [selections, setSelections] = useState<Selections>({});
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('configure');
@@ -66,14 +66,18 @@ export default function Configurator() {
   const completedStepIds = new Set(
     steps.filter((s) => selections[s.id]).map((s) => s.id)
   );
+  const unavailableStepIds = getUnavailableStepIds(steps, selections, rules);
 
   const currentStep = steps[currentStepIndex];
+  const isCurrentStepUnavailable = currentStep
+    ? unavailableStepIds.has(currentStep.id)
+    : false;
   const visibleOptions = currentStep
     ? getVisibleOptions(currentStep, selections, rules)
     : [];
   const currentSelection = currentStep ? selections[currentStep.id] : undefined;
   const isLastStep = currentStepIndex === steps.length - 1;
-  const canAdvance = !!currentSelection;
+  const canAdvance = isCurrentStepUnavailable || !!currentSelection;
 
   if (loading) {
     return (
@@ -109,6 +113,7 @@ export default function Configurator() {
               steps={steps}
               currentStepIndex={currentStepIndex}
               completedStepIds={completedStepIds}
+              unavailableStepIds={unavailableStepIds}
               onStepClick={setCurrentStepIndex}
             />
           )}
@@ -127,13 +132,28 @@ export default function Configurator() {
               </span>
             </div>
 
-            <OptionGrid
-              options={visibleOptions}
-              selectedOptionId={currentSelection}
-              onSelect={handleSelect}
-            />
+            {isCurrentStepUnavailable ? (
+              <div className="bg-gray-50 border border-gray-200 rounded-xl px-6 py-10 text-center">
+                <p className="text-gray-600 font-medium mb-1">
+                  This step has no options available for your current selections.
+                </p>
+                <p className="text-sm text-gray-400">
+                  You can continue to the next step.
+                </p>
+              </div>
+            ) : (
+              <OptionGrid
+                options={visibleOptions}
+                selectedOptionId={currentSelection}
+                onSelect={handleSelect}
+              />
+            )}
 
-            <SelectionSummary steps={steps} selections={selections} />
+            <SelectionSummary
+              steps={steps}
+              selections={selections}
+              unavailableStepIds={unavailableStepIds}
+            />
 
             <div className="flex gap-3 pt-2">
               {currentStepIndex > 0 && (
@@ -166,7 +186,11 @@ export default function Configurator() {
               <p className="text-sm text-gray-500 mb-6">
                 Review your selections below, then fill in your contact info.
               </p>
-              <SelectionSummary steps={steps} selections={selections} />
+              <SelectionSummary
+                steps={steps}
+                selections={selections}
+                unavailableStepIds={unavailableStepIds}
+              />
             </div>
             <QuoteForm selections={selections} onSuccess={() => window.location.href = '/success'} />
           </>

@@ -2,33 +2,60 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Option, Step, CompatibilityRule } from '@/types';
+import type { Option, Step, Rule, RuleMode } from '@/types';
 
 interface Props {
   sourceOption: Option;
   allSteps: Step[];
-  initialRules: CompatibilityRule[];
+  initialRules: Rule[];
+}
+
+interface StepState {
+  mode: RuleMode;
+  checked: Set<string>;
 }
 
 export default function CompatibilityEditor({ sourceOption, allSteps, initialRules }: Props) {
   const router = useRouter();
-  const [rules, setRules] = useState<Set<string>>(
-    new Set(initialRules.map((r) => r.target_option_id))
-  );
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  // Only show other steps' options (not the source option's own step)
   const otherSteps = allSteps.filter(
     (s) => s.id !== sourceOption.step_id && (s.options?.length ?? 0) > 0
   );
 
-  function toggle(optionId: string) {
-    setRules((prev) => {
-      const next = new Set(prev);
-      if (next.has(optionId)) next.delete(optionId);
-      else next.add(optionId);
+  const [stateByStep, setStateByStep] = useState<Record<string, StepState>>(() => {
+    const initial: Record<string, StepState> = {};
+    for (const step of otherSteps) {
+      const rule = initialRules.find((r) => r.target_step_id === step.id);
+      if (!rule) {
+        initial[step.id] = { mode: 'all', checked: new Set() };
+      } else {
+        initial[step.id] = {
+          mode: rule.mode,
+          checked: new Set(rule.mode === 'choose' ? rule.allowed_option_ids : []),
+        };
+      }
+    }
+    return initial;
+  });
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function setMode(stepId: string, mode: RuleMode) {
+    setStateByStep((prev) => ({
+      ...prev,
+      [stepId]: { ...prev[stepId], mode },
+    }));
+    setSaved(false);
+  }
+
+  function toggle(stepId: string, optionId: string) {
+    setStateByStep((prev) => {
+      const next = { ...prev };
+      const checked = new Set(next[stepId].checked);
+      if (checked.has(optionId)) checked.delete(optionId);
+      else checked.add(optionId);
+      next[stepId] = { ...next[stepId], checked };
       return next;
     });
     setSaved(false);
@@ -39,10 +66,22 @@ export default function CompatibilityEditor({ sourceOption, allSteps, initialRul
     setError(null);
     setSaved(false);
     try {
+      const rulesByTargetStep = otherSteps.map((step) => {
+        const s = stateByStep[step.id];
+        if (s.mode === 'choose') {
+          return {
+            targetStepId: step.id,
+            mode: 'choose' as const,
+            allowedOptionIds: Array.from(s.checked),
+          };
+        }
+        return { targetStepId: step.id, mode: s.mode };
+      });
+
       const res = await fetch(`/api/admin/options/${sourceOption.id}/compatibility`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetOptionIds: Array.from(rules) }),
+        body: JSON.stringify({ rulesByTargetStep }),
       });
       if (!res.ok) throw new Error('Failed to save rules');
       setSaved(true);
@@ -63,32 +102,66 @@ export default function CompatibilityEditor({ sourceOption, allSteps, initialRul
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <p className="text-xs text-gray-500">
-        Tick the options from other steps that <strong>{sourceOption.name}</strong> is compatible
-        with. Leave a step unchecked to allow all its options.
+        For each other step, choose whether <strong>{sourceOption.name}</strong> allows{' '}
+        <strong>All</strong> options, blocks the step (<strong>None</strong>), or restricts
+        to specific options (<strong>Choose</strong>).
       </p>
 
-      {otherSteps.map((step) => (
-        <div key={step.id}>
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-            {step.name}
-          </p>
-          <div className="space-y-1">
-            {step.options?.map((opt) => (
-              <label key={opt.id} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rules.has(opt.id)}
-                  onChange={() => toggle(opt.id)}
-                  className="rounded accent-amber-500"
-                />
-                {opt.name}
-              </label>
-            ))}
+      {otherSteps.map((step) => {
+        const s = stateByStep[step.id];
+        return (
+          <div key={step.id} className="space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                {step.name}
+              </p>
+              <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5">
+                {(['all', 'none', 'choose'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setMode(step.id, mode)}
+                    className={`text-xs font-medium px-2.5 py-1 rounded-md transition-colors capitalize ${
+                      s.mode === mode
+                        ? 'bg-white text-amber-700 shadow-sm'
+                        : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {s.mode === 'choose' && (
+              <div className="space-y-1 pl-1">
+                {step.options?.map((opt) => (
+                  <label
+                    key={opt.id}
+                    className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={s.checked.has(opt.id)}
+                      onChange={() => toggle(step.id, opt.id)}
+                      className="rounded accent-amber-500"
+                    />
+                    {opt.name}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {s.mode === 'none' && (
+              <p className="text-xs text-gray-400 italic pl-1">
+                Selecting <strong>{sourceOption.name}</strong> will skip this step entirely.
+              </p>
+            )}
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       {error && <p className="text-xs text-red-500">{error}</p>}
       {saved && <p className="text-xs text-green-600">Saved!</p>}

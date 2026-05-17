@@ -62,7 +62,7 @@ src/
 │   │   ├── StepList.tsx               # Reorderable list of steps
 │   │   ├── OptionList.tsx             # Options within a step
 │   │   ├── OptionEditor.tsx           # Add/edit option (name + image)
-│   │   ├── CompatibilityEditor.tsx    # Checkbox panel for compatibility rules
+│   │   ├── CompatibilityEditor.tsx    # All / None / Choose mode selector per target step
 │   │   ├── ImageUploader.tsx          # Direct-to-Cloudinary upload widget
 │   │   └── SubmissionList.tsx         # Quote request history table
 │   └── ui/                            # Shared primitives (Button, Modal, etc.)
@@ -71,7 +71,7 @@ src/
 │   ├── auth.ts                        # NextAuth config
 │   ├── cloudinary.ts                  # Sign upload URL helper
 │   ├── resend.ts                      # Email templates + send helpers
-│   └── compatibility.ts              # getVisibleOptions() / resetInvalidSelections()
+│   └── compatibility.ts              # getVisibleOptions() / resetInvalidSelections() / getUnavailableStepIds()
 ├── middleware.ts                       # Protect /admin/* routes via NextAuth
 └── types.ts                           # Shared TypeScript types
 ```
@@ -94,10 +94,21 @@ options
   available   bool  default true
   position    int
 
-compatibility_rules
-  source_option_id  uuid  FK → options.id
-  target_option_id  uuid  FK → options.id
-  PRIMARY KEY (source_option_id, target_option_id)
+rules
+  source_option_id  uuid  FK → options.id  ON DELETE CASCADE
+  target_step_id    uuid  FK → steps.id    ON DELETE CASCADE
+  mode              text  CHECK (mode IN ('all','none','choose'))
+  PRIMARY KEY (source_option_id, target_step_id)
+  -- 'all' is the default (no row); only 'none' and 'choose' are persisted
+
+rule_allowed_options
+  source_option_id  uuid
+  target_step_id    uuid
+  option_id         uuid  FK → options.id  ON DELETE CASCADE
+  PRIMARY KEY (source_option_id, target_step_id, option_id)
+  FOREIGN KEY (source_option_id, target_step_id)
+    REFERENCES rules(source_option_id, target_step_id) ON DELETE CASCADE
+  -- Only populated when the parent rule has mode='choose'
 
 submissions
   id            uuid  PK
@@ -154,10 +165,12 @@ Configurator.tsx   -- holds: currentStep, selections[], steps[] from API
   └── QuoteForm        ← onSubmit → POST /api/submissions → /success
 ```
 
-`getVisibleOptions(step, selections, allRules)` and
-`resetInvalidSelections(selections, steps, allRules)` live in
+`getVisibleOptions(step, selections, rules)`,
+`resetInvalidSelections(selections, steps, rules)`, and
+`getUnavailableStepIds(steps, selections, rules)` live in
 `lib/compatibility.ts` and are called inside `Configurator.tsx` on every
-selection change — no global state library needed.
+selection change — no global state library needed. Rules are resolved per
+`(source_option, target_step)` with conflict policy `'none'` > `'choose'`.
 
 ### Admin panel
 

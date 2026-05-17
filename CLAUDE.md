@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Phase 1 — Development (Done)
 - [x] Project scaffold — Next.js 14, TypeScript, Tailwind, App Router
-- [x] Supabase schema — `steps`, `options`, `compatibility_rules`, `submissions`, `submission_selections`
+- [x] Supabase schema — `steps`, `options`, `rules` + `rule_allowed_options`, `submissions`, `submission_selections`
 - [x] All API routes — public (`/api/steps`, `/api/submissions`, `/api/cloudinary/sign`) and admin CRUD
 - [x] `lib/` utilities — `supabase.ts`, `auth.ts`, `cloudinary.ts`, `resend.ts`, `compatibility.ts`
 - [x] Customer configurator UI — `Configurator.tsx`, `StepNav.tsx`, `OptionGrid.tsx`, `OptionCard.tsx`, `SelectionSummary.tsx`, `QuoteForm.tsx`
@@ -33,20 +33,41 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [x] Admin: submission history
 - [x] Login / logout flow
 
-### Phase 4 — Styling & Polish
+### Phase 4 — Feature Ideas (Current)
+
+See `IDEAS.md` for full design notes and implementation details.
+
+**Idea 1 + 2 — Admin compatibility revamp + unavailable steps (Done)**
+- [x] Migrate Supabase schema — replaced `compatibility_rules` with unified `rules` (mode column) + `rule_allowed_options` child table (FK cascade to `options`)
+- [x] Update `lib/compatibility.ts` — reads unified rules, resolves per `(source_option, target_step)` mode, applies `'none' wins` conflict policy, exposes `getUnavailableStepIds`
+- [x] Update compatibility editor UI — All / None / Choose mode selector per target step
+- [x] Update customer configurator — flat progress bar with current-step highlight, unavailable-step messaging, "Not available" in selection summary
+
+**Idea 3 — Show all options, disable incompatible ones**
+- [ ] Add `getOptionsWithStatus` to compatibility logic — returns `{ option, disabled, blockedBy[] }` listing **all** blocking prior selections
+- [ ] Update `OptionCard` — disabled styling; desktop hover + click/focus reveal; mobile inline banner with explicit × close button
+- [ ] Add per-session show/hide unavailable toggle (single setting in `Configurator.tsx`)
+
+**Idea 5 — Copy compatibility rules from another option**
+- [ ] Add "Copy rules from…" dropdown in compatibility editor when in Choose mode (no schema change)
+
+**Idea 4 — Preserve configurator state on refresh**
+- [ ] Persist selections + step index to localStorage with version stamp (hash of step IDs in order)
+- [ ] Restore on mount; call `resetInvalidSelections` after restore; clamp `currentStepIndex` to `steps.length - 1`
+- [ ] Show dismissible banner on version mismatch; clear key on successful submission
+
+### Phase 5 — Styling & Polish
 - [ ] Walk full customer configurator on mobile (375px) and desktop (1280px) — note rough edges
 - [ ] Walk full admin panel — note rough edges
 - [ ] Implement styling changes (Tailwind only, mobile-first)
 
-### Phase 5 — Deploy
+### Phase 6 — Deploy
 - [ ] Connect repo to Vercel, set all env vars in Vercel dashboard
 - [ ] Update `NEXTAUTH_URL` to production URL
 - [ ] Smoke-test production build
 
 **Starting prompt for any new session:**
 > We're building a custom candle configurator MVP. Read `CLAUDE.md` for full context and current status, then continue from where we left off.
-
-**Last session ended:** Phase 3 complete — all frontend tests passed, 4 bugs found and fixed. Next: Phase 4 — styling & polish.
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
@@ -97,31 +118,38 @@ Custom candle configurator — a request-for-quote (RFQ) MVP. Customers build a 
 
 ### Compatibility filtering logic (`lib/compatibility.ts`)
 
-The core domain logic. `getVisibleOptions(step, selections, allRules)` computes which options to show on a given step:
+The core domain logic. Rules are stored per `(source_option, target_step)` pair with a `mode` of `'all'`, `'none'`, or `'choose'`. `'all'` is the absence-of-rule default and is not persisted (no row in `rules`). `'none'` blocks the entire target step. `'choose'` whitelists option IDs via the `rule_allowed_options` child table.
 
-1. For each already-selected option, collect any compatibility rules that target the current step → a "restriction set."
-2. A selected option with **no rules** for this step contributes no restriction (allow-all — don't add it to restriction sets).
-3. Intersect all restriction sets. Options absent from any set are hidden.
+`getVisibleOptions(step, selections, rules)` computes which options to show on a given step:
 
-`resetInvalidSelections(selections, steps, allRules)` must be called after **every** selection change, not just on step navigation — it walks subsequent steps and clears any selection no longer in the visible set. Skipping this causes stale invalid selections to persist silently.
+1. Walk every preceding selection's rule for this target step.
+2. Missing rule or `mode === 'all'` → no restriction (skip).
+3. `mode === 'none'` → return `[]` immediately. **`'none'` is strictly stronger than `'choose'`** (conflict policy).
+4. `mode === 'choose'` → intersect the allowed-option set with the running intersection.
+5. Final set is intersected with the step's `available` options.
+
+`getUnavailableStepIds(steps, selections, rules)` returns the set of step IDs that have at least one `available` option but for which `getVisibleOptions` returns `[]`. Used by `Configurator.tsx` to render "unavailable step" messaging, flag the step in the progress bar, and let the customer pass through without selecting.
+
+`resetInvalidSelections(selections, steps, rules)` must be called after **every** selection change, not just on step navigation — it walks subsequent steps and clears any selection no longer in the visible set. Skipping this causes stale invalid selections to persist silently.
 
 ### Database shape (Supabase)
 
-Full DDL is in `supabase/schema.sql` — run it in the Supabase SQL editor to create all tables.
+Full DDL is in `supabase/schema.sql` — run it in the Supabase SQL editor to create all tables. Existing deployments migrate via `supabase/migrations/phase4_unified_rules.sql` (replaces the old `compatibility_rules` table).
 
 ```
-steps              (id, name, position)
-options            (id, step_id, name, image_url, available, position)
-compatibility_rules(source_option_id → target_option_id)  -- join table, no extra columns
-submissions        (id, submitted_at, customer_name, email, phone, quantity, notes)
-submission_selections(submission_id, step_id, option_id)  -- PK is (submission_id, step_id)
+steps                (id, name, position)
+options              (id, step_id, name, image_url, available, position)
+rules                (source_option_id, target_step_id, mode)          -- PK (source_option_id, target_step_id); mode ∈ ('all','none','choose'); 'all' is not persisted
+rule_allowed_options (source_option_id, target_step_id, option_id)     -- PK all three; FK to rules cascade; FK to options.id cascade — only populated for mode='choose'
+submissions          (id, submitted_at, customer_name, email, phone, quantity, notes)
+submission_selections(submission_id, step_id, option_id)               -- PK is (submission_id, step_id)
 ```
 
 Row Level Security is **disabled** — single admin, no customer accounts.
 
 ### Shared types (`types.ts`)
 
-`Step`, `Option`, `CompatibilityRule`, `Submission`, `SubmissionSelection`, and `Selections` (`Record<string, string>` — stepId → optionId). Import from `@/types` everywhere.
+`Step`, `Option`, `Rule`, `RuleMode` (`'all' | 'none' | 'choose'`), `Submission`, `SubmissionSelection`, and `Selections` (`Record<string, string>` — stepId → optionId). `Rule` carries `source_option_id`, `target_step_id`, `mode`, and `allowed_option_ids: string[]` (merged from the child table at the API layer). Import from `@/types` everywhere.
 
 ### Path alias
 

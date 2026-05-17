@@ -1,45 +1,43 @@
-import type { Step, Option, CompatibilityRule, Selections } from '@/types';
+import type { Step, Option, Rule, Selections } from '@/types';
 
 export function getVisibleOptions(
   step: Step,
   selections: Selections,
-  allRules: CompatibilityRule[]
+  rules: Rule[]
 ): Option[] {
   const available = (step.options ?? []).filter((o) => o.available);
-  const precedingSelections = Object.entries(selections)
+  const precedingOptionIds = Object.entries(selections)
     .filter(([stepId]) => stepId !== step.id)
-    .map(([, optionId]) => optionId)
+    .map(([, optionId]) => optionId);
 
-  if (precedingSelections.length === 0) return available;
+  if (precedingOptionIds.length === 0) return available;
 
-  const stepOptionIds = new Set(available.map((o) => o.id));
+  let allowedIds: string[] | null = null;
 
-  // Collect restriction sets from each selected option that has rules targeting this step
-  const restrictionSets: Set<string>[] = [];
-  for (const selectedOptionId of precedingSelections) {
-    const targets = allRules
-      .filter((r) => r.source_option_id === selectedOptionId && stepOptionIds.has(r.target_option_id))
-      .map((r) => r.target_option_id);
+  for (const optionId of precedingOptionIds) {
+    const rule = rules.find(
+      (r) => r.source_option_id === optionId && r.target_step_id === step.id
+    );
+    if (!rule || rule.mode === 'all') continue;
+    if (rule.mode === 'none') return [];
 
-    if (targets.length > 0) {
-      restrictionSets.push(new Set(targets));
+    if (allowedIds === null) {
+      allowedIds = [...rule.allowed_option_ids];
+    } else {
+      const chooseSet = new Set(rule.allowed_option_ids);
+      allowedIds = allowedIds.filter((id) => chooseSet.has(id));
     }
   }
 
-  if (restrictionSets.length === 0) return available;
-
-  // Intersect all restriction sets
-  const allowed = restrictionSets.reduce((acc, set) => {
-    return new Set(Array.from(acc).filter((id) => set.has(id)));
-  });
-
-  return available.filter((o) => allowed.has(o.id));
+  if (allowedIds === null) return available;
+  const allowedSet = new Set(allowedIds);
+  return available.filter((o) => allowedSet.has(o.id));
 }
 
 export function resetInvalidSelections(
   selections: Selections,
   steps: Step[],
-  allRules: CompatibilityRule[]
+  rules: Rule[]
 ): Selections {
   const updated = { ...selections };
 
@@ -47,7 +45,7 @@ export function resetInvalidSelections(
     const currentSelection = updated[step.id];
     if (!currentSelection) continue;
 
-    const visible = getVisibleOptions(step, updated, allRules);
+    const visible = getVisibleOptions(step, updated, rules);
     const stillValid = visible.some((o) => o.id === currentSelection);
 
     if (!stillValid) {
@@ -56,4 +54,20 @@ export function resetInvalidSelections(
   }
 
   return updated;
+}
+
+export function getUnavailableStepIds(
+  steps: Step[],
+  selections: Selections,
+  rules: Rule[]
+): Set<string> {
+  const unavailable = new Set<string>();
+  for (const step of steps) {
+    const hasAvailableOptions = (step.options ?? []).some((o) => o.available);
+    if (!hasAvailableOptions) continue;
+    if (getVisibleOptions(step, selections, rules).length === 0) {
+      unavailable.add(step.id);
+    }
+  }
+  return unavailable;
 }
