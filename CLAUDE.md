@@ -54,8 +54,8 @@ See `IDEAS.md` for full design notes and implementation details.
 - [x] Customer back-nav (Back button + progress-bar jumps) clears selections from `targetIndex + 1` forward, after a `ConfirmDialog` confirmation
 - [x] Step reorder route surgically deletes only rules whose new ordering breaks the forward invariant
 
-**Idea 5 — Copy compatibility rules from another option**
-- [ ] Add "Copy rules from…" dropdown in compatibility editor when in Choose mode (no schema change)
+**Idea 5 — Copy compatibility rules from another option (Done)**
+- [x] Add "Copy rules from…" dropdown in compatibility editor when in Choose mode (no schema change)
 
 **Idea 4 — Preserve configurator state on refresh**
 - [ ] Persist selections + step index to localStorage with version stamp (hash of step IDs in order)

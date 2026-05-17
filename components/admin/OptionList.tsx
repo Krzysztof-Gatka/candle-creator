@@ -135,7 +135,7 @@ export default function OptionList({ stepId, initialOptions, allSteps, allRules 
                   <CompatibilityEditor
                     sourceOption={option}
                     allSteps={allSteps}
-                    initialRules={rulesForOption(option.id)}
+                    allRules={allRules}
                   />
                 </div>
               )}

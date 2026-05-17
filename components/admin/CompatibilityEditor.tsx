@@ -1,13 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Option, Step, Rule, RuleMode } from '@/types';
+
+interface CopySource {
+  sourceOptionId: string;
+  label: string;
+  allowedOptionIds: string[];
+}
 
 interface Props {
   sourceOption: Option;
   allSteps: Step[];
-  initialRules: Rule[];
+  allRules: Rule[];
 }
 
 interface StepState {
@@ -15,7 +21,7 @@ interface StepState {
   checked: Set<string>;
 }
 
-export default function CompatibilityEditor({ sourceOption, allSteps, initialRules }: Props) {
+export default function CompatibilityEditor({ sourceOption, allSteps, allRules }: Props) {
   const router = useRouter();
 
   const sourceStepPosition =
@@ -24,10 +30,12 @@ export default function CompatibilityEditor({ sourceOption, allSteps, initialRul
     (s) => s.position > sourceStepPosition && (s.options?.length ?? 0) > 0
   );
 
+  const ownRules = allRules.filter((r) => r.source_option_id === sourceOption.id);
+
   const [stateByStep, setStateByStep] = useState<Record<string, StepState>>(() => {
     const initial: Record<string, StepState> = {};
     for (const step of otherSteps) {
-      const rule = initialRules.find((r) => r.target_step_id === step.id);
+      const rule = ownRules.find((r) => r.target_step_id === step.id);
       if (!rule) {
         initial[step.id] = { mode: 'all', checked: new Set() };
       } else {
@@ -62,6 +70,43 @@ export default function CompatibilityEditor({ sourceOption, allSteps, initialRul
     });
     setSaved(false);
   }
+
+  function copyFrom(stepId: string, allowedOptionIds: string[]) {
+    setStateByStep((prev) => ({
+      ...prev,
+      [stepId]: { ...prev[stepId], checked: new Set(allowedOptionIds) },
+    }));
+    setSaved(false);
+  }
+
+  const copySourcesByTargetStep = useMemo(() => {
+    const map = new Map<string, CopySource[]>();
+    const labelFor = (optionId: string): string | null => {
+      for (const s of allSteps) {
+        const o = s.options?.find((o) => o.id === optionId);
+        if (o) return `${s.name} — ${o.name}`;
+      }
+      return null;
+    };
+    for (const rule of allRules) {
+      if (rule.source_option_id === sourceOption.id) continue;
+      if (rule.mode !== 'choose') continue;
+      if (rule.allowed_option_ids.length === 0) continue;
+      const label = labelFor(rule.source_option_id);
+      if (!label) continue;
+      const arr = map.get(rule.target_step_id) ?? [];
+      arr.push({
+        sourceOptionId: rule.source_option_id,
+        label,
+        allowedOptionIds: rule.allowed_option_ids,
+      });
+      map.set(rule.target_step_id, arr);
+    }
+    for (const arr of map.values()) {
+      arr.sort((a, b) => a.label.localeCompare(b.label));
+    }
+    return map;
+  }, [allRules, sourceOption.id, allSteps]);
 
   async function handleSave() {
     setSaving(true);
@@ -138,21 +183,49 @@ export default function CompatibilityEditor({ sourceOption, allSteps, initialRul
             </div>
 
             {s.mode === 'choose' && (
-              <div className="space-y-1 pl-1">
-                {step.options?.map((opt) => (
-                  <label
-                    key={opt.id}
-                    className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={s.checked.has(opt.id)}
-                      onChange={() => toggle(step.id, opt.id)}
-                      className="rounded accent-amber-500"
-                    />
-                    {opt.name}
-                  </label>
-                ))}
+              <div className="space-y-2 pl-1">
+                {(copySourcesByTargetStep.get(step.id)?.length ?? 0) > 0 && (
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs text-gray-500">Copy rules from:</label>
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        const sourceId = e.target.value;
+                        if (!sourceId) return;
+                        const src = copySourcesByTargetStep
+                          .get(step.id)
+                          ?.find((c) => c.sourceOptionId === sourceId);
+                        if (src) copyFrom(step.id, src.allowedOptionIds);
+                        e.target.value = '';
+                      }}
+                      className="text-xs border border-gray-300 rounded px-1.5 py-0.5 bg-white text-gray-700"
+                    >
+                      <option value="">— Select option —</option>
+                      {copySourcesByTargetStep.get(step.id)?.map((c) => (
+                        <option key={c.sourceOptionId} value={c.sourceOptionId}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  {step.options?.map((opt) => (
+                    <label
+                      key={opt.id}
+                      className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={s.checked.has(opt.id)}
+                        onChange={() => toggle(step.id, opt.id)}
+                        className="rounded accent-amber-500"
+                      />
+                      {opt.name}
+                    </label>
+                  ))}
+                </div>
               </div>
             )}
 
