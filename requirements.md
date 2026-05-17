@@ -36,43 +36,54 @@ A linear, step-by-step configurator. The customer moves through each step sequen
 Each step is **independent and extensible** — the admin can add, rename, reorder, or remove steps without code changes.
 
 **Dependency-aware filtering:**
-Items in a step can be linked to items in later steps as "compatible." When the customer makes a selection, subsequent steps filter their options accordingly:
+Each option carries a per-target-step **rule** with one of three modes:
 
-- For each later step, the visible items are the **intersection** of all constraints set by the currently selected items in all preceding steps.
-- A selected item that has **no compatibility rules** for a given later step contributes no restriction — all items in that step remain visible from its perspective.
-- Items with no rules pointing to them from current selections are always shown (**open by default**).
+- **All** — no restriction on the target step (the default; not persisted).
+- **None** — blocks the entire target step. When the customer reaches it, they see an explanation that the step has no options for their current selections and are allowed to continue without selecting.
+- **Choose** — whitelists specific options on the target step.
+
+When the customer makes a selection, subsequent steps filter their options accordingly:
+
+- For each later step, the visible items are the **intersection** of all `Choose` whitelists set by the currently selected items in preceding steps.
+- A selected item whose rule is `All` (or absent) for a given later step contributes no restriction.
+- **`None` is strictly stronger than `Choose`** — if any preceding selection sets `None` for a target step, the step is unavailable regardless of other selections' whitelists.
 - If the customer goes back and changes a choice, any later step whose visible option set changes will **reset** its current selection to avoid showing an invalid state.
 
 Example:
-- Container A is compatible with: Twisted Lid, Flat Lid
-- Container B has no compatibility rules for the Lid step
-- → Selecting Container A shows only Twisted Lid and Flat Lid; selecting Container B shows all lids
+- Container A → Lid step: `Choose` {Twisted Lid, Flat Lid}
+- Container B → Lid step: `All` (no rule stored)
+- Container C → Lid step: `None`
+- → Selecting Container A shows only Twisted Lid and Flat Lid; selecting Container B shows all lids; selecting Container C marks the Lid step unavailable and lets the customer pass through.
 
 ### 3.1.1 Display Logic: How Options Are Filtered Per Step
 
 When a customer reaches any step, the visible options are computed as follows:
 
 1. **Gather all currently selected options** from all preceding steps.
-2. **For each preceding selection**, check whether it has any compatibility rules targeting the current step.
-   - If it has rules → collect the set of allowed options it specifies.
-   - If it has no rules for this step → it contributes no restriction (treat as "allow all").
-3. **Intersect** all collected restriction sets. Only options that appear in every restriction set are shown.
-   - Options from steps with no rules are excluded from the intersection calculation (they don't narrow anything).
+2. **For each preceding selection**, look up its rule for the current step.
+   - Missing rule or `mode = 'all'` → contributes no restriction.
+   - `mode = 'none'` → the entire step is **unavailable**; show the explanation message and let the customer continue without selecting. (Short-circuits the rest of the computation.)
+   - `mode = 'choose'` → collect the allowed-option set it specifies.
+3. **Intersect** all `Choose` allowed-option sets. Only options that appear in every set are shown.
 4. **Options marked unavailable** by the admin are always hidden, regardless of compatibility.
 5. If the customer **goes back and changes** a selection in an earlier step, re-run this logic for all subsequent steps. Any step whose visible option set changes has its current selection **cleared** to prevent an invalid state from persisting.
 
 **Illustrated example:**
 
-| Selected | Rules for Lid step | Contributes |
-|----------|--------------------|-------------|
-| Container A | Twisted Lid, Flat Lid | restrict to {Twisted, Flat} |
-| Container Color: Black | (no rules for Lid) | no restriction |
+| Selected | Rule for Lid step | Contributes |
+|----------|-------------------|-------------|
+| Container A | `choose` {Twisted Lid, Flat Lid} | restrict to {Twisted, Flat} |
+| Container Color: Black | `all` (no rule) | no restriction |
 
 → Visible lids = {Twisted, Flat} ∩ {all} = **Twisted Lid, Flat Lid**
 
-If Container A is swapped for Container B (which also has no Lid rules):
+If Container A is swapped for Container B (also `all` for the Lid step):
 
 → Visible lids = {all} ∩ {all} = **all lids**
+
+If any preceding selection has `mode = 'none'` for the Lid step:
+
+→ Lid step is unavailable; customer sees the explanation message and presses Next.
 
 ---
 
@@ -86,7 +97,7 @@ Options marked as **unavailable** by the admin are hidden from the customer view
 
 ### 3.3 Selection Summary
 
-A persistent summary panel (or sidebar/bottom bar) shows thumbnails of all currently selected options across steps, updating in real time as the user makes choices.
+A persistent summary panel (or sidebar/bottom bar) shows the customer's choices across steps, updating in real time as they make selections. Steps that have become **unavailable** due to compatibility are listed with a "Not available" label rather than being hidden, so the customer can see the full shape of their configuration.
 
 No assembled 3D/composite preview is required in v1.
 
@@ -136,7 +147,7 @@ The admin can:
 For each step, the admin can:
 - **Add** a new option (name + image upload)
 - **Edit** an existing option (name, image)
-- **Define compatibility**: when editing an item, select which items in *later* steps it is compatible with (grouped by step). Leaving all items unchecked for a given step means no restriction — all items in that step remain visible.
+- **Define compatibility**: when editing an option, choose for each *later* step whether this option allows **All** options (no restriction), blocks the step entirely (**None**), or restricts to specific options (**Choose**). The default is **All**.
 - **Mark as unavailable** (hides from customers without deleting)
 - **Delete** an option permanently
 - **Reorder** options within the step
@@ -157,26 +168,26 @@ Repeat for every option in the step (e.g. Flat Lid, Round Lid).
 
 **Step 3 — Define compatibility (linking earlier options to this step)**
 
-Compatibility is set on **options in preceding steps**, not on the new step itself. The admin opens any earlier option (e.g. "Container A" in the Container step) for editing. A compatibility panel lists all later steps and their options as checkboxes:
+Compatibility is set on **options in preceding steps**, not on the new step itself. The admin opens any earlier option (e.g. "Container A" in the Container step) for editing. A compatibility panel lists all later steps, each with a three-mode selector — **All / None / Choose** — and a checkbox list that appears only in `Choose` mode:
 
 ```
-Lid step:
+Lid step:    [ All | None | Choose ]
+  (when Choose is active)
   [x] Twisted Lid
   [x] Flat Lid
   [ ] Round Lid
 
-Scent step:
-  [ ] Vanilla
-  [ ] Lavender
-  ...
+Scent step:  [ All | None | Choose ]
+  (All — no checkboxes shown)
 ```
 
-- **Checking items** for a step means: this option restricts that step to only the checked items.
-- **Leaving all items unchecked** for a step means: this option imposes no restriction — all items in that step remain visible when this option is selected.
+- **All** — this option imposes no restriction on that step (default; no rule stored).
+- **None** — this option blocks the entire step for the customer.
+- **Choose** — this option restricts the step to only the checked items.
 
-The admin repeats this for every earlier option that should constrain the new step. Options with no rules defined contribute no filtering at all.
+The admin repeats this for every earlier option that should constrain the new step. Options with mode `All` (or no rule row) contribute no filtering at all.
 
-**Compatibility is stored as a join table** — each row is a pair (source option → target option). No code changes are needed when new steps or options are added.
+**Compatibility is stored as two tables:** `rules (source_option_id, target_step_id, mode)` keyed per `(source_option, target_step)` pair, and `rule_allowed_options (source_option_id, target_step_id, option_id)` — populated only when the rule's mode is `choose`. The child table cascades on option/step delete so no ghost IDs remain. No code changes are needed when new steps or options are added.
 
 ---
 
@@ -201,7 +212,7 @@ The admin repeats this for every earlier option that should constrain the new st
 | **Database** | Supabase free tier — PostgreSQL, stores steps, options, and submissions |
 | **Images** | Cloudinary free tier — 25 GB storage + CDN (required; Vercel has no persistent filesystem) |
 | **Email** | Resend free tier — 3,000 emails/month; sent to both owner and customer |
-| **Extensibility** | Data model supports adding new steps and options without code changes; item-level compatibility links between steps are stored as a join table |
+| **Extensibility** | Data model supports adding new steps and options without code changes; compatibility is stored as a per-`(source_option, target_step)` rule with `mode ∈ ('all','none','choose')` plus a child table of allowed options for `choose` |
 
 ---
 
@@ -238,14 +249,14 @@ This is a first working demo — client-side only, no backend or persistence.
 
 **Stack:** Next.js 14, React 18, TypeScript, Tailwind CSS. No API routes, no database. State lives in memory for the session.
 
-### Data Models (`context/types.ts`)
+### Data Models (`types.ts`)
 
 | Model | Key Fields |
 |-------|-----------|
-| `Step` | `id`, `name`, `order` |
-| `Option` | `id`, `stepId`, `name`, `imageDescription`, `available`, `order` |
-| `CompatibilityRule` | `sourceOptionId`, `targetOptionId` |
-| `Submission` | `id`, `submittedAt`, customer fields, `selections[]` |
+| `Step` | `id`, `name`, `position` |
+| `Option` | `id`, `step_id`, `name`, `image_url`, `available`, `position` |
+| `Rule` | `source_option_id`, `target_step_id`, `mode` (`'all' \| 'none' \| 'choose'`), `allowed_option_ids[]` |
+| `Submission` | `id`, `submitted_at`, customer fields, `selections[]` |
 
 Images are not yet real — each option has an `imageDescription` string (placeholder text) instead of an actual upload.
 
@@ -255,12 +266,13 @@ Global state is held in a React `useReducer` + Context pair (`AppStateContext` /
 
 ### Step & Option Dependency Logic
 
-Compatibility is stored as a flat join table of `(sourceOptionId → targetOptionId)` pairs. When a customer reaches a step, `getVisibleOptions()` computes visible options:
+Compatibility is stored as a per-`(source_option, target_step)` rule with `mode ∈ ('all','none','choose')` plus a child table of allowed option IDs for `choose`. When a customer reaches a step, `getVisibleOptions()` computes visible options:
 
-1. For each preceding selected option, collect its target options that belong to the current step → these form a "restriction set."
-2. Options from selections with **no rules** for this step contribute no restriction (allow-all).
-3. **Intersect** all restriction sets — only options present in every set are shown.
-4. After any selection change, `resetInvalidSelections()` scans subsequent steps and clears any selection that is no longer in the visible set.
+1. For each preceding selected option, look up its rule for the current step.
+2. Missing rule or `mode = 'all'` → no restriction.
+3. `mode = 'none'` → step is **unavailable**; return `[]` immediately (`'none'` is strictly stronger than `'choose'`).
+4. `mode = 'choose'` → intersect the allowed-option set with the running intersection.
+5. After any selection change, `resetInvalidSelections()` scans subsequent steps and clears any selection that is no longer in the visible set. `getUnavailableStepIds()` separately flags steps that have available options but zero pass compatibility, so the configurator can render an explanation and let the customer pass through.
 
 ### What's Missing vs. Full Spec
 
