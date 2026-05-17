@@ -17,6 +17,7 @@ Custom candle configurator — a request-for-quote (RFQ) MVP. Customers build a 
   - [ ] Connect repo to Vercel, set all env vars in Vercel dashboard
   - [ ] Update `NEXTAUTH_URL` to production URL
   - [ ] Smoke-test production build
+- **Phase 7 (optional) — Draft/Publish workflow:** stage admin edits behind a published snapshot, with preview-as-customer and revert. Pending owner confirmation during the demo. Full design in `draft-publish.md`.
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
