@@ -45,5 +45,5 @@ This bypasses Next.js's data cache for all Supabase requests. The fix is in one 
 **Fix:** Escape every `$` in the hash with a backslash — no quotes:
 
 ```
-ADMIN_PASSWORD_HASH=\$2b\$10\$vBrBygrjrPknIN1MYPpr7e/SMl8Ti7DnBwzcJq4gjcsghNxl1a4Je
+ADMIN_PASSWORD_HASH=\$2b\$10\$<rest-of-your-bcrypt-hash>
 ```

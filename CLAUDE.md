@@ -12,12 +12,11 @@ Custom candle configurator — a request-for-quote (RFQ) MVP. Customers build a 
   - [ ] Walk full admin panel — note rough edges
   - [ ] Implement styling changes (Tailwind only, mobile-first)
   - [ ] Submission management — delete + mark-as-handled (archive flag) on `/admin/submissions`
-  - [ ] "Preview as customer" link in admin header → `/`
 - **Phase 6 — Deploy:**
   - [ ] Connect repo to Vercel, set all env vars in Vercel dashboard
   - [ ] Update `NEXTAUTH_URL` to production URL
   - [ ] Smoke-test production build
-- **Phase 7 (optional) — Draft/Publish workflow:** stage admin edits behind a published snapshot, with preview-as-customer and revert. Pending owner confirmation during the demo. Full design in `draft-publish.md`.
+- **Phase 7 (optional) — Draft/Publish workflow + Admin Preview:** stage admin edits behind a published snapshot, with preview-as-customer and revert. Also: "Preview as customer" link in admin header → `/`. Pending owner confirmation during the demo. Full design in `draft-publish.md`.
 
 When a phase is complete, tick its boxes and commit so the next session starts with accurate status.
 
